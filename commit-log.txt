@@ -1,3 +1,105 @@
+commit 409139decb7a4c62adbf4a231640f48f929cdb80
+Author: Lily <lilyecoan@gmail.com>
+Date:   2026-11-30 16:06:20 -0600
+
+Phase 4: save session transcripts
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit fa1ab06dd33bfb799e0d302ba60bcde951b35ac3
+Author: Lily <lilyecoan@gmail.com>
+Date:   2026-11-18 15:55:13 -0600
+
+Real weekly plan generator; synced workouts, nutrition and recovery on real data
+
+- Weekly plan generator: phase from race date (base/build/peak/taper/race,
+  every 4th week easier), load ramped at most 8%/week from recent synced
+  training and CTL (with a goal-based entry floor and fewer, longer sessions
+  at low volume), lighter when resting HR/HRV/check-ins show poor recovery,
+  injury notes move hard running to low-impact work. Targets use the
+  athlete's FTP, paces and max HR. Weeks are stored (TrainingPlan/Workout),
+  explain their reasons, and flag when goal/race/zones/health notes change.
+- Training Plan page renders the generated week; synced workouts fill the
+  matching planned session and count in the load chart.
+- Coaching run is cached per local day and inputs (AI no longer re-runs on
+  every page view); nutrition uses today's actual or planned workout.
+- Nutrition page: real targets split across the day, diet-aware ideas.
+- Recovery page: 30-day HRV, resting HR, sleep, CTL/ATL from real data.
+- Mobile: dock is now just the tab bar; the Figma slide button (1:229)
+  moved onto the Race page. Removed unused mock data.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 47fbf3d3a7ae3acfe0fcdb0836a53331ebf115b5
+Author: Lily <lilyecoan@gmail.com>
+Date:   2026-11-17 14:27:50 -0600
+
+New UI from Figma: race strategy redesign, lime theme, mobile bottom dock
+
+- Theme tokens from the Figma IronMind file (bg/surface/stroke/lime/ink,
+  Geist) replace the red palette across all pages; status colors kept.
+- Race Strategy page rebuilt to the desktop + mobile frames with live data:
+  photo hero with distances, countdown with 26-week build ticks, race-day
+  conditions, fueling targets, leg-by-leg breakdown, "Adjusted for you",
+  phase-grouped race-day timeline (repeat fuel stops collapse to ×N),
+  pacing unlock card and sources.
+- Desktop sidebar and top bar (page search jumps to the matching page);
+  mobile header with full menu, and the Figma bottom dock pinned on every
+  screen below lg.
+- Figma icons/hero image saved under public/figma; icons render as CSS
+  masks so active/inactive states reuse the same exported shapes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit dd5dfe3c495ca43a1a8bafc1719eac10563de305
+Author: Lily <lilyecoan@gmail.com>
+Date:   2026-11-16 17:57:14 -0600
+
+Workout logging, race-day nutrition, Apple Health auto-sync, daily check-ins
+
+Training plan
+- Workout log (time, distance, effort 1-10, HR, notes) per planned session,
+  with a training-load estimate (TSS formula from effort, or the plan scaled
+  by how much was done).
+- Planned-vs-done load chart; the rest of the week is trimmed (max 30%) or
+  raised (max 10%) after logged over/under-shoots.
+- The AI coach now reads the past week of logs and recent check-ins.
+
+Race
+- Training goal at onboarding/profile: race types incl. 5K-ultra, or gym /
+  general fitness. Goal race with optional official URL.
+- URL import reads schema.org event data; page text goes to the AI only
+  when robots.txt and content signals allow AI input (ironman.com doesn't).
+  Athletes can paste athlete-guide text instead. SSRF-guarded fetch.
+- Race-day nutrition plan: clock-timed pre-race, per-leg carbs/fluid/sodium,
+  caffeine and recovery, adjusted for Open-Meteo forecast or typical
+  weather, altitude, climbing, weight and health notes (ACSM/ISSN sources).
+
+Data in without Garmin
+- Health Auto Export (iPhone) REST ingest with a per-athlete token (only its
+  hash stored); partial pushes never blank earlier fields. Garmin users on
+  iPhone can route Garmin -> Apple Health -> here.
+- Daily check-in: sleep, resting HR, HRV, weight, sleep quality, energy,
+  soreness, notes; overrides device values for that day.
+
+Also: release the DB transaction before the slow coaching pipeline (a stuck
+run held locks for days). Migrations 0006-0007.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit da48930c7d3cc938b0e9aba30fb3bdd92f336a5b
+Author: Lily <lilyecoan@gmail.com>
+Date:   2026-11-09 20:12:49 -0600
+
+Phase 2 deliverables: update commit-log.txt
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
 commit 8616d5db1099393063b58c7b0012c6a1ed08dd80
 Author: Lily <lilyecoan@gmail.com>
 Date:   2026-11-09 20:12:49 -0600
