@@ -17,7 +17,7 @@ OUT_DIR = PROJECT_DIR / "transcripts"
 SECRET = re.compile(
     r"(sk-[A-Za-z0-9_-]{20,}|sk_(?:test|live)_[A-Za-z0-9]{4,}|pk_(?:test|live)_[A-Za-z0-9]{4,}"
     r"|gh[opsu]_[A-Za-z0-9]{4,}|AKIA[0-9A-Z]{16}|postgres(?:ql)?(?:\+\w+)?://[^\s\"'\\]+"
-    r"|npg_[A-Za-z0-9]{6,}|AIza[0-9A-Za-z_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
+    r"|npg_[A-Za-z0-9]{6,}|AIza[0-9A-Za-z_-]{20,}|AQ\.[0-9A-Za-z_.-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
     r"|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_-]+)?"
     r"|(?i:(?:api[_-]?key|secret|password|token)\s*[=:]\s*)[^\s\"'`]{8,})"
 )

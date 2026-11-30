@@ -15,8 +15,10 @@ class Settings(BaseSettings):
     gemini_api_key: str = Field(
         default="", validation_alias=AliasChoices("GEMINI_API_KEY", "GOOGLE_API_KEY")
     )
-    # Alias tracking a current Flash model: pinned IDs get retired (1.5-pro now 404s).
-    gemini_model: str = "gemini-flash-latest"
+    # Pinned (aliases can silently change model and price). Flash-Lite is plenty for
+    # short coaching and extraction prompts. Fallback is used if it's overloaded.
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_fallback_model: str = "gemini-3.1-flash-lite"
 
     openweather_api_key: str = ""
 

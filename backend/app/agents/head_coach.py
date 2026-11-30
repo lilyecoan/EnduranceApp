@@ -16,6 +16,7 @@ from app.agents.race_strategy_agent import race_strategy_agent
 from app.services.health_references import HealthContext, build_health_context
 from app.services.reference_service import get_hardcoded_context
 from app.core.config import settings
+from app.services.ai import generate_json
 
 
 def _build_persona(ctx: AthleteContext) -> str:
@@ -86,10 +87,6 @@ async def _gemini_synthesize(
 {health.references[:6000]}
 """
     try:
-        from google import genai
-
-        client = genai.Client(api_key=settings.gemini_api_key)
-
         prompt = f"""You are IronMind AI, an expert endurance coach.
 You are coaching the athlete described below. All advice must be grounded in their actual
 data — never invent conditions, races, or stats not listed here.
@@ -113,12 +110,7 @@ Address conditions only as general training-support notes. Never diagnose, never
 advice, never recommend insulin or medication changes; when an injury could be serious or is
 worsening, tell the athlete to check with a clinician."""
 
-        response = await client.aio.models.generate_content(
-            model=settings.gemini_model,
-            contents=prompt,
-            config={"response_mime_type": "application/json"},
-        )
-        text = (response.text or "").strip()
+        text = (await generate_json(prompt)).strip()
         if not text:
             return None, [], "Gemini returned an empty response"
         try:

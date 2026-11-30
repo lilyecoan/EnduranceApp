@@ -20,6 +20,7 @@ import structlog
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.config import settings
+from app.services.ai import generate_json
 from app.services.safe_fetch import UnsafeURLError, fetch_public_page, site_policy
 
 log = structlog.get_logger()
@@ -177,13 +178,7 @@ Convert miles to km/m and Fahrenheit to Celsius. Return JSON only, matching:
 --- TEXT ---
 {text}"""
     try:
-        from google import genai
-
-        client = genai.Client(api_key=settings.gemini_api_key)
-        response = await client.aio.models.generate_content(
-            model=settings.gemini_model, contents=prompt, config={"response_mime_type": "application/json"}
-        )
-        data = json.loads(response.text or "{}")
+        data = json.loads(await generate_json(prompt) or "{}")
         if not isinstance(data, dict):
             return None
         for key in ("date", "start_time"):

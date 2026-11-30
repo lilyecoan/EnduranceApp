@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.services.ai import generate_json
 from app.core.security import get_current_user
 from app.db.base import get_db
 from app.models.race import RaceDistance, RaceEvent
@@ -215,13 +216,7 @@ monitoring changes for conditions, and fueling-related care for injuries. Write 
 Don't change the carb, fluid or sodium targets. Never diagnose or give medication or insulin advice;
 suggest checking with their care team where relevant."""
     try:
-        from google import genai
-
-        client = genai.Client(api_key=settings.gemini_api_key)
-        response = await client.aio.models.generate_content(
-            model=settings.gemini_model, contents=prompt, config={"response_mime_type": "application/json"}
-        )
-        notes = [str(n).strip() for n in (json.loads(response.text or "{}").get("notes") or []) if str(n).strip()]
+        notes = [str(n).strip() for n in (json.loads(await generate_json(prompt) or "{}").get("notes") or []) if str(n).strip()]
         return (notes[:6], True) if notes else (list(health.general_guidance), False)
     except Exception as e:
         log.warning("race_health_notes_failed", error=str(e))
