@@ -1,6 +1,6 @@
 """The athlete's daily check-in: numbers they read off their watch or scale,
 plus how they feel. Works with no device connected at all."""
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -10,9 +10,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import get_current_user
 from app.db.base import get_db
+from app.models.activity import Activity
 from app.models.recovery import RecoveryMetric
+from app.models.training import Workout
+from app.models.workout_log import WorkoutLog
 from app.models.user import User
-from app.services import sync
+from app.services import sync, weekly_plan
+from app.services.checkin_adjust import CheckInSignals, adjust_sessions
+from app.services.profile_service import get_or_create_medical_profile
 from app.services.sources import AI_EXCLUDED_SOURCES
 
 router = APIRouter(prefix="/wellness", tags=["wellness"])
@@ -62,19 +67,66 @@ async def list_checkins(
     return [CheckIn(date=r.date, **{f: getattr(r, f) for f in FIELDS}) for r in result.scalars()]
 
 
-@router.put("/checkins", response_model=CheckIn)
+class PlanChange(BaseModel):
+    session_id: str
+    before: str
+    after: str
+    reason: str
+
+
+class CheckInResult(BaseModel):
+    checkin: CheckIn
+    # Changes made to that day's planned sessions because of this check-in.
+    plan_changes: list[PlanChange] = []
+    advice: list[str] = []
+    sources: list[dict] = []
+
+
+_DONE_SPORT = {"swimming": "Swim", "cycling": "Bike", "running": "Run", "strength": "Strength"}
+
+
+@router.put("/checkins", response_model=CheckInResult)
 async def save_checkin(
     payload: CheckIn,
+    tz_offset_minutes: int = Query(default=0, ge=-14 * 60, le=14 * 60),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Create or replace the check-in for one day."""
+    """Create or replace the check-in for one day, then adjust that day's
+    planned sessions to it (pain, illness, low energy, glucose issues)."""
     values = payload.model_dump()
     if all(values[f] is None for f in FIELDS):
         raise HTTPException(status_code=400, detail="Fill in at least one field")
     await sync.upsert_recovery(db, current_user.id, SOURCE, [values])
+
+    workouts = (await db.execute(
+        select(Workout).where(Workout.user_id == current_user.id, Workout.scheduled_date == payload.date,
+                              Workout.training_plan_id.is_not(None))
+    )).scalars().all()
+    changes, advice, sources = [], [], []
+    if workouts:
+        offset = timedelta(minutes=tz_offset_minutes)
+        day_start = datetime.combine(payload.date, time.min, tzinfo=timezone.utc) + offset
+        acts = (await db.execute(
+            select(Activity.sport_type).where(Activity.user_id == current_user.id, Activity.start_time >= day_start,
+                                              Activity.start_time < day_start + timedelta(days=1))
+        )).scalars().all()
+        logged = (await db.execute(
+            select(WorkoutLog.sport).where(WorkoutLog.user_id == current_user.id, WorkoutLog.date == payload.date,
+                                           WorkoutLog.status == "completed")
+        )).scalars().all()
+        done = {_DONE_SPORT.get(a.value, "") for a in acts if a} | {s for s in logged if s}
+        medical = await get_or_create_medical_profile(db, current_user)
+        signals = CheckInSignals(
+            notes=payload.checkin_notes or "", soreness=payload.soreness, energy=payload.energy,
+            sleep_quality=payload.sleep_quality, has_type1_diabetes=bool(medical.has_type1_diabetes),
+        )
+        monday = payload.date - timedelta(days=payload.date.weekday())
+        inp = await weekly_plan.gather_inputs(db, current_user, monday, tz_offset_minutes)
+        adjusted, advice, sources = adjust_sessions(workouts, signals, inp, done)
+        changes = [PlanChange(**vars(a)) for a in adjusted]
     await db.commit()
-    return payload
+    return CheckInResult(checkin=payload, plan_changes=changes, advice=advice, sources=sources)
 
 
 

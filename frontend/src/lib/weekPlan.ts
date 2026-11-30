@@ -55,7 +55,7 @@ export const dayLabel = (iso: string) => DAY_LABEL[(new Date(iso + "T12:00:00").
 /** Generated plan sessions in the shape the week tracker uses. */
 export function sessionsFromPlan(plan: WeekPlan): Session[] {
   return plan.sessions
-    .filter((s) => s.sport !== "Race")
+    .filter((s) => s.sport !== "Race" && !s.skipped)
     .map((s) => ({
       key: `${s.date}:${s.slot}`, date: s.date, day: dayLabel(s.date), slot: s.slot, sport: s.sport, name: s.name,
       intensity: s.intensity, duration_min: s.duration_min, distance_m: s.distance_m, load: s.load,

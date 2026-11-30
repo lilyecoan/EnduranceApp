@@ -21,6 +21,7 @@ from datetime import date, timedelta
 from typing import Optional
 
 from app.services.health_references import match_topics
+from app.services.health_rules import age_note, match_profile
 
 # Intensity factor (fraction of threshold) by session type.
 IF = {
@@ -44,6 +45,7 @@ TYPICAL_HOURS = {
 }
 TRI = {"sprint", "olympic", "half_iron", "full_iron"}
 RUN = {"five_k", "ten_k", "half_marathon", "marathon", "ultramarathon"}
+HARD = {"tempo", "sweetspot", "intervals", "brick"}
 MAX_RAMP = 1.08
 MIN_SESSION_LOAD = 25
 LOAD_PER_HOUR_CAP = 60
@@ -67,6 +69,7 @@ class PlanInputs:
     injuries: str = ""
     conditions: str = ""
     has_type1_diabetes: bool = False
+    age: Optional[int] = None
     # Recovery signals for the last few days.
     resting_hr_recent: Optional[float] = None
     resting_hr_baseline: Optional[float] = None
@@ -98,6 +101,7 @@ class Plan:
     reasons: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     sessions: list[dict] = field(default_factory=list)
+    sources: list[dict] = field(default_factory=list)
 
 
 # --- phase -----------------------------------------------------------------------
@@ -189,6 +193,9 @@ def describe(sport: str, kind: str, minutes: int, inp: PlanInputs) -> tuple[str,
     ftp, pace, css, mhr = inp.ftp_watts, inp.run_threshold_pace, inp.swim_pace_per_100m, inp.max_hr
     wu = 10 if minutes >= 45 else 5
     main = max(minutes - 2 * wu, 10)
+    if sport == "Mobility":
+        return "Mobility & activation", (f"{minutes} min, gentle: foam rolling, hip and ankle mobility, glute bridges, "
+                                         "bird dogs and easy band work. Pain-free range only.")
     if sport == "Strength":
         if inp.goal == "gym":
             return "Strength", (f"{minutes} min: warm-up 8 min mobility, then 4–5 compound lifts (squat or deadlift pattern, "
@@ -269,6 +276,16 @@ def build_week(inp: PlanInputs) -> Plan:
         base = floor
         reasons.append("Not enough synced training yet to gauge your fitness, so this week starts at an easy entry level.")
 
+    # Conditions from the profile (see app.services.health_rules).
+    conditions = match_profile(f"{inp.injuries} {inp.conditions}")
+    if any(c.group == "autoimmune" and c.key != "autoimmune_general" for c in conditions):
+        conditions = [c for c in conditions if c.key != "autoimmune_general"]
+    limits = set().union(*(c.limits for c in conditions)) if conditions else set()
+    sources: list[dict] = []
+    if "no_ramp" in limits and current:
+        base = min(base, current)
+        reasons.append("Because of post-exertional symptoms in your profile, load is held at your recent level instead of building.")
+
     # Every 4th week counting back from race week is a recovery week.
     recovery_week = phase in ("base", "build", "peak") and weeks_to_race is not None and weeks_to_race > 2 and weeks_to_race % 4 == 3
     if recovery_week:
@@ -296,7 +313,9 @@ def build_week(inp: PlanInputs) -> Plan:
     # Health notes.
     topics = set(match_topics(inp.injuries or "")) | set(match_topics(inp.conditions or ""))
     run_limited = bool(topics & RUN_LIMITING)
-    swim_limited = bool(topics & SWIM_LIMITING)
+    swim_limited = bool(topics & SWIM_LIMITING) or "no_overhead" in limits
+    # Softer than an injury: runs stay easy and a bit shorter, hard running moves to low-impact.
+    low_impact = "low_impact" in limits and not run_limited
     if run_limited:
         notes.append("Because of your injury notes, hard running is swapped for low-impact work and runs are shorter and easy. "
                      "Stop if it hurts and check with a clinician.")
@@ -308,6 +327,15 @@ def build_week(inp: PlanInputs) -> Plan:
         notes.append("T1D: check glucose before, during (sessions over an hour) and after training; carry fast carbs.")
     if "asthma" in topics:
         notes.append("Asthma: take a longer warm-up and keep your inhaler with you, especially in cold air.")
+    for c in conditions:
+        if c.key == "shoulder_history" and swim_limited and "shoulder" in topics:
+            continue  # already covered by the shoulder note above
+        notes.append(c.note)
+        sources.extend(c.sources)
+    aged = age_note(inp.age)
+    if aged:
+        notes.append(aged[0] + " (general fitness guidance)")
+        sources.extend(aged[1])
 
     slots = week_shape(inp.goal, phase)
     if phase == "race":
@@ -337,8 +365,13 @@ def build_week(inp: PlanInputs) -> Plan:
     share_total = sum(s.share for s in weighted) or 1
 
     sessions = []
-    for s in slots:
+    hard_days: set[int] = set()
+    for s in sorted(slots, key=lambda x: x.day):
         sport, kind = s.sport, s.kind
+        if "no_hard_back_to_back" in limits and kind in HARD and (s.day - 1) in hard_days:
+            kind = "technique" if sport == "Swim" else "endurance"
+        if kind in HARD:
+            hard_days.add(s.day)
         if phase in ("taper", "race") and kind in ("long", "brick"):
             kind = "endurance"
         if run_limited and sport == "Run":
@@ -346,6 +379,8 @@ def build_week(inp: PlanInputs) -> Plan:
                 sport, kind = ("Bike" if inp.goal in TRI else "Cross"), kind
             else:
                 kind = "recovery" if kind != "long" else "endurance"
+        elif low_impact and sport == "Run" and kind in ("intervals", "tempo"):
+            sport = "Bike" if inp.goal in TRI else "Cross"
         if swim_limited and sport == "Swim":
             kind = "technique"
 
@@ -358,6 +393,8 @@ def build_week(inp: PlanInputs) -> Plan:
             minutes = load_share / (IF[kind] ** 2 * 100) * 60
             if run_limited and sport == "Run":
                 minutes *= 0.5
+            elif low_impact and sport == "Run":
+                minutes *= 0.8
             if swim_limited and sport == "Swim":
                 minutes *= 0.6
             minimum = 20 if kind in ("recovery", "technique") else 30
@@ -392,4 +429,5 @@ def build_week(inp: PlanInputs) -> Plan:
         phase=phase, phase_label=label, weeks_to_race=weeks_to_race,
         target_load=sum(x["load"] for x in sessions), hours=round(sum(x["duration_min"] for x in sessions) / 60, 1),
         recovery_week=recovery_week, readiness_factor=readiness, reasons=reasons, notes=notes, sessions=sessions,
+        sources=list({x["url"]: x for x in sources}.values()),
     )

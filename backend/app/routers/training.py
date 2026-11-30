@@ -12,10 +12,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.security import get_current_user
 from app.db.base import get_db
 from app.models.activity import Activity
+from app.models.training import TrainingPlan, Workout
 from app.models.user import User
 from app.models.workout_log import WorkoutLog
 from app.services.sources import AI_EXCLUDED_SOURCES
-from app.services import weekly_plan
+from app.services import session_edits, weekly_plan
 from app.services.workout_load import estimate_load
 
 router = APIRouter(prefix="/training", tags=["training"])
@@ -193,3 +194,97 @@ async def regenerate_plan(
     monday = _monday(week_start)
     await weekly_plan.generate_and_store(db, current_user, monday, tz_offset_minutes)
     return await weekly_plan.get_week(db, current_user, monday, tz_offset_minutes)
+
+
+class SessionEdit(BaseModel):
+    # Named new_date internally: a field called "date" would shadow the type.
+    new_date: Optional[date] = Field(default=None, alias="date")
+    sport: Optional[Literal["Swim", "Bike", "Run", "Strength", "Cross", "Mobility"]] = None
+    duration_min: Optional[int] = Field(default=None, ge=10, le=480)
+    skipped: Optional[bool] = None
+
+
+def _local_today(tz_offset_minutes: int) -> date:
+    return (datetime.now(timezone.utc) - timedelta(minutes=tz_offset_minutes)).date()
+
+
+async def _owned_session(db: AsyncSession, user: User, session_id: UUID) -> tuple[Workout, TrainingPlan]:
+    w = await db.get(Workout, session_id)
+    if w is None or w.user_id != user.id or w.training_plan_id is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    plan = await db.get(TrainingPlan, w.training_plan_id)
+    return w, plan
+
+
+@router.patch("/plan/sessions/{session_id}")
+async def edit_session(
+    session_id: UUID,
+    payload: SessionEdit,
+    tz_offset_minutes: int = Query(default=0, ge=-14 * 60, le=14 * 60),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Move, change sport or length, or skip a planned session. Moving onto a
+    day that already has a session in the same slot swaps the two."""
+    w, plan = await _owned_session(db, current_user, session_id)
+    today = _local_today(tz_offset_minutes)
+    if w.scheduled_date < today:
+        raise HTTPException(status_code=400, detail="Past sessions can't be changed; log what you did instead.")
+    inp = await weekly_plan.gather_inputs(db, current_user, plan.start_date, tz_offset_minutes)
+
+    if payload.new_date is not None and payload.new_date != w.scheduled_date:
+        if not (plan.start_date <= payload.new_date <= plan.end_date):
+            raise HTTPException(status_code=400, detail="Sessions can only move within their week.")
+        if payload.new_date < today:
+            raise HTTPException(status_code=400, detail="Sessions can't move into the past.")
+        slot = (w.target_zones or {}).get("slot", "main")
+        others = (await db.execute(
+            select(Workout).where(Workout.training_plan_id == plan.id, Workout.scheduled_date == payload.new_date,
+                                  Workout.id != w.id)
+        )).scalars().all()
+        old_date = w.scheduled_date
+        for other in others:
+            if (other.target_zones or {}).get("slot", "main") == slot:
+                session_edits.apply_change(other, inp, by="athlete", reason=f"Swapped with {w.name}", new_date=old_date)
+                tz = dict(other.target_zones); tz["swapped_with"] = str(w.id); other.target_zones = tz
+                session_edits.apply_change(w, inp, by="athlete", new_date=payload.new_date)
+                tz = dict(w.target_zones); tz["swapped_with"] = str(other.id); w.target_zones = tz
+                break
+        else:
+            session_edits.apply_change(w, inp, by="athlete", new_date=payload.new_date)
+        w.target_zones = {**w.target_zones, "reason": f"Moved from {old_date.strftime('%A')}"}
+
+    if payload.sport is not None or payload.duration_min is not None:
+        sport = payload.sport or w.sport_type
+        session_edits.apply_change(
+            w, inp, by="athlete", sport=sport, minutes=payload.duration_min,
+            kind=session_edits.kind_for(sport, session_edits.kind_of(w)) if payload.sport else None,
+            reason="Changed by you",
+        )
+    if payload.skipped is not None:
+        session_edits.apply_change(w, inp, by="athlete", skipped=payload.skipped,
+                                   reason="Skipped by you" if payload.skipped else "Changed by you")
+    await db.commit()
+    return await weekly_plan.get_week(db, current_user, plan.start_date, tz_offset_minutes)
+
+
+@router.post("/plan/sessions/{session_id}/restore")
+async def restore_session(
+    session_id: UUID,
+    tz_offset_minutes: int = Query(default=0, ge=-14 * 60, le=14 * 60),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Undo every change to a session (and the session it was swapped with)."""
+    w, plan = await _owned_session(db, current_user, session_id)
+    if (w.target_zones or {}).get("changed_by") == "checkin" and session_edits.undo_checkin(w):
+        await db.commit()
+        return await weekly_plan.get_week(db, current_user, plan.start_date, tz_offset_minutes)
+    partner_id = (w.target_zones or {}).get("swapped_with")
+    session_edits.restore(w)
+    if partner_id:
+        partner = await db.get(Workout, UUID(partner_id))
+        if partner is not None and partner.user_id == current_user.id:
+            session_edits.restore(partner)
+    await db.commit()
+    return await weekly_plan.get_week(db, current_user, plan.start_date, tz_offset_minutes)

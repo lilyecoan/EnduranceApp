@@ -29,7 +29,16 @@ async function call<T>(token: string | null, path: string, init: RequestInit = {
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...init.headers },
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`Training API ${res.status}`);
+  if (!res.ok) {
+    let detail = `Training API ${res.status}`;
+    try {
+      const body = await res.json();
+      if (typeof body.detail === "string") detail = body.detail;
+    } catch {
+      /* non-JSON error */
+    }
+    throw new Error(detail);
+  }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
@@ -73,7 +82,14 @@ export type PlanSession = {
   distance_m: number | null;
   load: number;
   description: string;
+  skipped?: boolean;
+  /** Who changed this session from the generated plan, if anyone. */
+  changed_by?: "athlete" | "checkin" | null;
+  change_reason?: string | null;
+  original?: { date: string; sport: string; name: string; duration_min: number } | null;
 };
+
+export type SessionEdit = { date?: string; sport?: string; duration_min?: number; skipped?: boolean };
 
 export type WeekPlan = {
   week_start: string;
@@ -86,6 +102,8 @@ export type WeekPlan = {
   planned_hours: number;
   reasons: string[];
   notes: string[];
+  /** Health sources behind the notes (see backend health_rules). */
+  sources?: { name: string; url: string }[];
   inputs: { recent_weekly_load?: number | null; ctl?: number | null; goal?: string };
   generated_at: string | null;
   /** Goal, race, zones or health notes changed since this week was built. */
@@ -100,3 +118,9 @@ export const fetchWeekPlan = (token: string | null, weekStart: string) =>
 
 export const regenerateWeekPlan = (token: string | null, weekStart: string) =>
   call<WeekPlan>(token, `/plan/regenerate?week_start=${weekStart}&tz_offset_minutes=${tz()}`, { method: "POST" });
+
+export const editSession = (token: string | null, id: string, edit: SessionEdit) =>
+  call<WeekPlan>(token, `/plan/sessions/${id}?tz_offset_minutes=${tz()}`, { method: "PATCH", body: JSON.stringify(edit) });
+
+export const restoreSession = (token: string | null, id: string) =>
+  call<WeekPlan>(token, `/plan/sessions/${id}/restore?tz_offset_minutes=${tz()}`, { method: "POST" });

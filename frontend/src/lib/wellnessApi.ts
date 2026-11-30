@@ -24,8 +24,20 @@ async function call<T>(token: string | null, path: string, init: RequestInit = {
 }
 
 export const listCheckIns = (token: string | null, days = 14) => call<CheckIn[]>(token, `/checkins?days=${days}`);
+export type PlanChange = { session_id: string; before: string; after: string; reason: string };
+export type CheckInResult = {
+  checkin: CheckIn;
+  plan_changes: PlanChange[];
+  advice: string[];
+  sources: { name: string; url: string }[];
+};
+
+/** Saves the check-in; the server also adjusts that day's planned sessions to it. */
 export const saveCheckIn = (token: string | null, checkIn: CheckIn) =>
-  call<CheckIn>(token, "/checkins", { method: "PUT", body: JSON.stringify(checkIn) });
+  call<CheckInResult>(token, `/checkins?tz_offset_minutes=${new Date().getTimezoneOffset()}`, {
+    method: "PUT",
+    body: JSON.stringify(checkIn),
+  });
 
 export type HistoryDay = {
   date: string;

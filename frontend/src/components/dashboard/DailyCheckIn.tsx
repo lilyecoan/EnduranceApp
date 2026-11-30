@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { Check, ClipboardCheck } from "lucide-react";
 import { useUnits } from "@/components/units/UnitsProvider";
-import { listCheckIns, saveCheckIn, type CheckIn } from "@/lib/wellnessApi";
+import Link from "next/link";
+import { listCheckIns, saveCheckIn, type CheckIn, type CheckInResult } from "@/lib/wellnessApi";
 import { displayToKg, kgToDisplay, weightUnit } from "@/lib/units";
 import { isoDate } from "@/lib/weekPlan";
 
@@ -30,6 +31,7 @@ export function DailyCheckIn({ className = "", onSaved }: { className?: string; 
   const [open, setOpen] = useState(true);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [result, setResult] = useState<CheckInResult | null>(null);
 
   useEffect(() => {
     if (!isSignedIn) return;
@@ -74,10 +76,16 @@ export function DailyCheckIn({ className = "", onSaved }: { className?: string; 
       checkin_notes: form.notes.trim() || null,
     };
     try {
-      await saveCheckIn(await getToken(), body);
+      const saved = await saveCheckIn(await getToken(), body);
+      setResult(saved);
       setSavedToday(true);
       setOpen(false);
-      setStatus({ ok: true, text: "Saved. Your coach will use it in today's plan." });
+      setStatus({
+        ok: true,
+        text: saved.plan_changes.length
+          ? "Saved. Today's training was adjusted to how you feel:"
+          : "Saved. Your coach will use it in today's plan.",
+      });
       onSaved?.();
     } catch {
       setStatus({ ok: false, text: "Couldn't save. Check the numbers and try again." });
@@ -161,6 +169,32 @@ export function DailyCheckIn({ className = "", onSaved }: { className?: string; 
         </>
       )}
       {status && <p className={`text-[11px] mt-2 ${status.ok ? "text-[#4ade80]" : "text-[#f87171]"}`}>{status.text}</p>}
+      {result && result.plan_changes.length > 0 && (
+        <div className="mt-2 rounded-[18px] bg-surface2 p-3 space-y-2">
+          {result.plan_changes.map((c) => (
+            <div key={c.session_id} className="text-[12px]">
+              <p className="text-fg"><span className="text-muted line-through">{c.before}</span> → <span className="font-semibold">{c.after}</span></p>
+              <p className="text-muted">{c.reason}</p>
+            </div>
+          ))}
+          <Link href="/plan" className="inline-block text-[12px] font-semibold text-lime">See or undo in your plan →</Link>
+        </div>
+      )}
+      {result?.advice.map((a, i) => (
+        <p key={i} className="mt-2 text-[12px] text-[#fbbf24]">⚠ {a}</p>
+      ))}
+      {result && result.sources.length > 0 && (
+        <p className="mt-1.5 text-[10px] text-muted">
+          Based on:{" "}
+          {result.sources.map((s, i) => (
+            <span key={s.url}>
+              {i > 0 && " · "}
+              <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-fg">{s.name}</a>
+            </span>
+          ))}
+          . General guidance, not medical advice.
+        </p>
+      )}
     </div>
   );
 }

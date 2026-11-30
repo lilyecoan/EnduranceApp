@@ -16,6 +16,7 @@ from app.models.training import TrainingPhase, TrainingPlan, Workout, WorkoutTyp
 from app.models.user import User
 from app.models.workout_log import WorkoutLog
 from app.services.plan_generator import PlanInputs, build_week
+from app.services.session_edits import serialize
 from app.services.profile_service import get_or_create_athlete_profile, get_or_create_medical_profile
 from app.services.sources import AI_EXCLUDED_SOURCES
 from app.services.workout_load import estimate_load
@@ -90,6 +91,7 @@ async def gather_inputs(db: AsyncSession, user: User, week_start: date, tz_offse
         injuries=medical.injuries_text or "",
         conditions=medical.chronic_conditions_text or "",
         has_type1_diabetes=bool(medical.has_type1_diabetes),
+        age=athlete.age,
         resting_hr_recent=avg("resting_hr", True),
         resting_hr_baseline=avg("resting_hr", False),
         hrv_recent=avg("hrv_rmssd", True),
@@ -104,6 +106,8 @@ def settings_key(inp: PlanInputs) -> str:
     a change means the stored week is out of date."""
     keys = [inp.goal, inp.race_date, inp.hours_available, inp.ftp_watts, inp.run_threshold_pace,
             inp.swim_pace_per_100m, inp.max_hr, inp.injuries, inp.conditions, inp.has_type1_diabetes]
+    if inp.age and inp.age >= 40:
+        keys.append(inp.age // 20)  # age notes change at 40 and 60
     return hashlib.sha256(json.dumps(keys, default=str).encode()).hexdigest()[:16]
 
 
@@ -137,6 +141,7 @@ async def generate_and_store(db: AsyncSession, user: User, week_start: date, tz_
         ai_reasoning=json.dumps({
             "phase_label": plan.phase_label, "recovery_week": plan.recovery_week,
             "readiness_factor": plan.readiness_factor, "reasons": plan.reasons, "notes": plan.notes,
+            "sources": plan.sources,
             "settings_key": settings_key(inp),
             "inputs": {"recent_weekly_load": round(inp.recent_weekly_load) if inp.recent_weekly_load else None,
                        "ctl": round(inp.ctl, 1) if inp.ctl else None, "goal": inp.goal},
@@ -169,6 +174,7 @@ async def get_week(db: AsyncSession, user: User, week_start: date, tz_offset_min
     workouts = (await db.execute(
         select(Workout).where(Workout.training_plan_id == row.id).order_by(Workout.scheduled_date)
     )).scalars().all()
+    active = [w for w in workouts if not (w.target_zones or {}).get("skipped")]
     meta = json.loads(row.ai_reasoning or "{}")
     current_key = settings_key(await gather_inputs(db, user, week_start, tz_offset_minutes))
     return {
@@ -178,27 +184,17 @@ async def get_week(db: AsyncSession, user: User, week_start: date, tz_offset_min
         "weeks_to_race": row.week_number,
         "recovery_week": meta.get("recovery_week", False),
         "readiness_factor": meta.get("readiness_factor", 1.0),
-        "planned_load": row.total_planned_tss,
-        "planned_hours": row.total_planned_hours,
+        # Totals follow the athlete's edits; skipped sessions don't count.
+        "planned_load": sum(w.planned_tss or 0 for w in active),
+        "planned_hours": round(sum(w.planned_duration_minutes or 0 for w in active) / 60, 1),
         "reasons": meta.get("reasons", []),
         "notes": meta.get("notes", []),
+        "sources": meta.get("sources", []),
         "inputs": meta.get("inputs", {}),
         "generated_at": row.created_at.isoformat() if row.created_at else None,
         "stale": meta.get("settings_key") != current_key,
         "sessions": [
-            {
-                "id": str(w.id),
-                "date": w.scheduled_date.isoformat(),
-                "slot": (w.target_zones or {}).get("slot", "main"),
-                "sport": w.sport_type,
-                "kind": (w.target_zones or {}).get("kind"),
-                "name": w.name,
-                "intensity": (w.target_zones or {}).get("intensity"),
-                "duration_min": w.planned_duration_minutes,
-                "distance_m": w.planned_distance_km * 1000 if w.planned_distance_km else None,
-                "load": w.planned_tss,
-                "description": w.description,
-            }
+            serialize(w)
             for w in sorted(workouts, key=lambda w: (w.scheduled_date, (w.target_zones or {}).get("slot") != "main"))
         ],
     }

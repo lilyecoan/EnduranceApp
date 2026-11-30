@@ -81,3 +81,41 @@ def test_targets_use_athlete_zones():
 def test_gym_goal_is_strength_led():
     p = week(goal="gym")
     assert sum(1 for s in p.sessions if s["sport"] == "Strength") >= 3
+
+
+# --- profile conditions from app.services.health_rules ---------------------------------
+
+def _hard_days(p):
+    hard = {"tempo", "sweetspot", "intervals", "brick"}
+    return sorted(date.fromisoformat(s["date"]).weekday() for s in p.sessions if s["kind"] in hard)
+
+
+def test_rheumatoid_arthritis_avoids_back_to_back_hard_days_and_hard_running():
+    p = week(goal="half_iron", race_date=date(2027, 5, 2), recent_weekly_load=400, conditions="rheumatoid arthritis")
+    days = _hard_days(p)
+    assert all(b - a > 1 for a, b in zip(days, days[1:]))
+    assert not any(s["sport"] == "Run" and s["kind"] in ("tempo", "intervals") for s in p.sessions)
+    assert any("inflammatory arthritis" in n for n in p.notes)
+    assert any("PMC11117003" in s["url"] for s in p.sources)
+
+
+def test_post_exertional_malaise_holds_load_instead_of_building():
+    normal = week(goal="marathon", race_date=date(2027, 5, 2), recent_weekly_load=300)
+    pem = week(goal="marathon", race_date=date(2027, 5, 2), recent_weekly_load=300, conditions="long covid with PEM")
+    assert pem.target_load < normal.target_load
+    assert any("held at your recent level" in r for r in pem.reasons)
+
+
+def test_ms_gets_heat_note_and_lupus_gets_sun_note():
+    assert any("heat" in n for n in week(goal="general", conditions="MS").notes)
+    assert any("sun protection" in n for n in week(goal="general", conditions="lupus").notes)
+
+
+def test_age_note_is_labelled_general_guidance():
+    p = week(goal="general", age=63)
+    assert any("balance" in n and "general fitness guidance" in n for n in p.notes)
+    assert not any("balance" in n for n in week(goal="general", age=25).notes)
+
+
+def test_no_conditions_means_no_health_sources():
+    assert week(goal="olympic", race_date=date(2027, 5, 2), recent_weekly_load=300).sources == []

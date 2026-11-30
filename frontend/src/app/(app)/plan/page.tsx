@@ -3,14 +3,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@clerk/nextjs";
 import {
-  Bike, CheckCircle2, ChevronLeft, ChevronRight, Coffee, Dumbbell, Flag, Footprints, Loader2, NotebookPen, RefreshCw, Shuffle, Waves,
+  Bike, CheckCircle2, ChevronLeft, ChevronRight, Coffee, Dumbbell, Flag, Footprints, Loader2, NotebookPen, Pencil, RefreshCw,
+  RotateCcw, Shuffle, StretchHorizontal, Waves,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LoadChart } from "@/components/plan/LoadChart";
 import { WorkoutLogPanel } from "@/components/plan/WorkoutLogPanel";
+import { SessionEditor } from "@/components/plan/SessionEditor";
 import { useUnits } from "@/components/units/UnitsProvider";
 import {
-  fetchWeekPlan, listActivities, listLogs, regenerateWeekPlan,
+  fetchWeekPlan, listActivities, listLogs, regenerateWeekPlan, restoreSession,
   type PlanSession, type SyncedActivity, type WeekPlan, type WorkoutLog,
 } from "@/lib/trainingApi";
 import {
@@ -19,7 +21,7 @@ import {
 import { formatDistance, formatShortDistance, renderUnitTokens } from "@/lib/units";
 
 const sportIcon: Record<string, React.ElementType> = {
-  Run: Footprints, Swim: Waves, Bike: Bike, Strength: Dumbbell, Cross: Shuffle, Race: Flag,
+  Run: Footprints, Swim: Waves, Bike: Bike, Strength: Dumbbell, Cross: Shuffle, Race: Flag, Mobility: StretchHorizontal,
 };
 
 // Sport colors follow the race-day leg bar: swim blue, bike lime, run off-white.
@@ -29,6 +31,7 @@ const sportStyle: Record<string, { border: string; bg: string; label: string }> 
   Run: { border: "border-fg/20", bg: "bg-fg/[0.03]", label: "text-fg" },
   Strength: { border: "border-[#a78bfa]/25", bg: "bg-[#a78bfa]/5", label: "text-[#a78bfa]" },
   Cross: { border: "border-stroke", bg: "bg-surface", label: "text-muted" },
+  Mobility: { border: "border-stroke", bg: "bg-surface", label: "text-swim" },
   Race: { border: "border-lime", bg: "bg-lime/10", label: "text-lime" },
 };
 
@@ -77,10 +80,59 @@ function SessionStatus({ state, onLog, todayIso }: { state: SessionState | undef
   );
 }
 
-function SessionCard({ s, state, onLog, todayIso }: { s: PlanSession; state?: SessionState; onLog: () => void; todayIso: string }) {
+type CardProps = {
+  s: PlanSession;
+  state?: SessionState;
+  onLog: () => void;
+  todayIso: string;
+  weekDates: string[];
+  onPlan: (plan: WeekPlan) => void;
+};
+
+function SessionCard({ s, state, onLog, todayIso, weekDates, onPlan }: CardProps) {
   const { units } = useUnits();
+  const { getToken } = useAuth();
+  const [editing, setEditing] = useState(false);
+  const [undoing, setUndoing] = useState(false);
   const Icon = sportIcon[s.sport] ?? Footprints;
   const st = sportStyle[s.sport] ?? sportStyle.Cross;
+  const editable = s.sport !== "Race" && s.date >= todayIso;
+
+  async function undo() {
+    setUndoing(true);
+    try {
+      onPlan(await restoreSession(await getToken(), s.id));
+    } finally {
+      setUndoing(false);
+    }
+  }
+
+  const changeNote = s.changed_by && (
+    <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+      <span className={cn("px-2.5 py-1 rounded-full font-semibold", s.changed_by === "checkin" ? "bg-lime/15 text-lime" : "bg-surface2 text-fg/80")}>
+        {s.changed_by === "checkin" ? "Adjusted from your check-in" : "Changed by you"}
+      </span>
+      {s.change_reason && <span className="text-muted">{s.change_reason}</span>}
+      {s.original && s.original.name !== s.name && <span className="text-muted/70">Was: {s.original.name} ({s.original.duration_min}m)</span>}
+      <button onClick={undo} disabled={undoing} className="inline-flex items-center gap-1 font-semibold text-lime hover:underline">
+        <RotateCcw className="size-3" /> Undo
+      </button>
+    </div>
+  );
+
+  if (s.skipped) {
+    return (
+      <div className={cn("rounded-[24px] border border-dashed border-stroke p-4 opacity-80", s.slot === "strength" && "lg:ml-10")}>
+        <div className="flex items-center gap-3">
+          <Icon className="w-4 h-4 text-muted" />
+          <span className="text-[14px] text-muted line-through">{s.name} · {s.duration_min}m</span>
+          <span className="text-[11px] font-semibold text-muted">Skipped</span>
+        </div>
+        {changeNote}
+      </div>
+    );
+  }
+
   return (
     <div className={cn("rounded-[24px] border p-4 lg:p-5", st.border, st.bg, s.slot === "strength" && "lg:ml-10")}>
       <div className="flex items-start gap-3">
@@ -96,10 +148,21 @@ function SessionCard({ s, state, onLog, todayIso }: { s: PlanSession; state?: Se
             {s.slot === "strength" && <span className="text-[10px] font-semibold text-muted">Second session</span>}
           </div>
           <p className="text-[13px] text-muted leading-relaxed mt-1">{renderUnitTokens(s.description, units)}</p>
+          {changeNote}
           {s.sport === "Race" ? (
             <Link href="/race" className="inline-block mt-2 text-[12px] font-semibold text-lime">Open race-day plan →</Link>
           ) : (
-            <SessionStatus state={state} onLog={onLog} todayIso={todayIso} />
+            <div className="flex flex-wrap items-center gap-3">
+              <SessionStatus state={state} onLog={onLog} todayIso={todayIso} />
+              {editable && !editing && (
+                <button onClick={() => setEditing(true)} className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-fg/80 hover:text-fg">
+                  <Pencil className="w-3 h-3" /> Edit
+                </button>
+              )}
+            </div>
+          )}
+          {editing && (
+            <SessionEditor session={s} weekDates={weekDates} todayIso={todayIso} onSaved={onPlan} onClose={() => setEditing(false)} />
           )}
         </div>
         {s.sport !== "Race" && (
@@ -313,8 +376,20 @@ export default function PlanPage() {
                     <li key={i} className="flex gap-2 text-[13px] text-muted"><span className="text-lime">•</span>{r}</li>
                   ))}
                 </ul>
+                {plan.sources && plan.sources.length > 0 && (
+                  <p className="text-[11px] text-muted mt-3">
+                    Health notes based on:{" "}
+                    {plan.sources.map((src, i) => (
+                      <span key={src.url}>
+                        {i > 0 && " · "}
+                        <a href={src.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-fg">{src.name}</a>
+                      </span>
+                    ))}
+                  </p>
+                )}
                 <p className="text-[11px] text-muted/70 mt-3">
-                  Built from your race date, recent workouts, recovery data and health notes. Not medical advice.
+                  Built from your race date, recent workouts, recovery data and health notes. Tap Edit on any session to
+                  move it, change it or skip it; Rebuild starts the week over and replaces your edits. Not medical advice.
                 </p>
               </div>
 
@@ -333,7 +408,7 @@ export default function PlanPage() {
                     ) : (
                       daySessions.map((s) => (
                         <SessionCard key={s.id} s={s} state={stateFor(`${s.date}:${s.slot}`)} todayIso={todayIso}
-                          onLog={() => openLog(`${s.date}:${s.slot}`)} />
+                          weekDates={dates} onPlan={setPlan} onLog={() => openLog(`${s.date}:${s.slot}`)} />
                       ))
                     )}
                   </section>
