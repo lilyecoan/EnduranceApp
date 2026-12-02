@@ -15,7 +15,7 @@ import { StatTile } from "@/components/ui/StatTile";
 import { FigmaIcon } from "@/components/ui/FigmaIcon";
 import { useUnits } from "@/components/units/UnitsProvider";
 import { fetchRace, generateNutritionPlan, type Race } from "@/lib/raceApi";
-import { goalLabel } from "@/lib/raceTypes";
+import { GOALS, goalLabel } from "@/lib/raceTypes";
 import { formatRunPace, formatSwimPace } from "@/lib/units";
 
 export default function RacePage() {
@@ -61,7 +61,7 @@ export default function RacePage() {
   }
 
   const days = race ? daysUntil(race.race_date) : null;
-  const noRaceGoal = profile?.training_goal === "gym" || profile?.training_goal === "general";
+  const noRaceGoal = !!GOALS.find((g) => g.id === profile?.training_goal && !g.race);
   const strategy = coaching?.race_strategy;
   const nutrition = race?.nutrition_plan;
 

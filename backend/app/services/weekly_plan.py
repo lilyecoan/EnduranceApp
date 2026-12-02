@@ -161,7 +161,8 @@ async def generate_and_store(db: AsyncSession, user: User, week_start: date, tz_
             planned_duration_minutes=s["duration_min"],
             planned_distance_km=s["distance_m"] / 1000 if s["distance_m"] else None,
             planned_tss=s["load"],
-            target_zones={"slot": s["slot"], "intensity": s["intensity"], "kind": s["kind"]},
+            target_zones={"slot": s["slot"], "intensity": s["intensity"], "kind": s["kind"],
+                          **({"focus": s["focus"]} if s.get("focus") else {})},
         ))
     await db.commit()
     return row

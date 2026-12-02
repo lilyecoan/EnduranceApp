@@ -99,7 +99,7 @@ def apply_change(
         if kind not in IF:
             kind = EASY_EQUIV.get(sport, "endurance")
         minutes = int(minutes if minutes is not None else (w.planned_duration_minutes or 30))
-        name, desc = describe(sport, kind, minutes, inp)
+        name, desc = describe(sport, kind, minutes, inp, tz.get("focus"))
         w.sport_type = sport
         w.workout_type = WorkoutType(WORKOUT_TYPE[kind])
         w.name = name

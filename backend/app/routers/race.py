@@ -26,7 +26,7 @@ log = structlog.get_logger()
 
 router = APIRouter(prefix="/race", tags=["race"])
 
-NO_RACE_GOALS = ("gym", "general")
+NO_RACE_GOALS = ("gym", "general", "mobility")
 DEFAULT_START = time(7, 0)
 
 

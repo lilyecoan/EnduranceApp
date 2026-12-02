@@ -13,6 +13,7 @@ export const GOALS: GoalOption[] = [
   { id: "ultramarathon", label: "Ultramarathon", race: true },
   { id: "other", label: "Other race", race: true },
   { id: "gym", label: "Gym / strength plan", race: false },
+  { id: "mobility", label: "Mobility", race: false },
   { id: "general", label: "General fitness", race: false },
 ];
 

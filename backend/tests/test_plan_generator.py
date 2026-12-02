@@ -119,3 +119,34 @@ def test_age_note_is_labelled_general_guidance():
 
 def test_no_conditions_means_no_health_sources():
     assert week(goal="olympic", race_date=date(2027, 5, 2), recent_weekly_load=300).sources == []
+
+
+# --- mobility goal ---------------------------------------------------------------------
+
+def test_mobility_goal_builds_short_frequent_routines_with_sources():
+    p = week(goal="mobility")
+    mob = [s for s in p.sessions if s["sport"] == "Mobility"]
+    assert len(mob) == 5 and len({s["focus"] for s in mob}) == 5
+    assert all(10 <= s["duration_min"] <= 30 for s in mob)
+    assert "nike.com" in " ".join(s["url"] for s in p.sources)
+    assert p.weeks_to_race is None and p.phase_label == "Mobility"
+    assert all("pain-free" in s["description"] for s in mob)
+
+
+def test_every_focus_builds_a_routine_with_known_sources():
+    from app.services.mobility_library import FOCUS, SOURCES, routine
+    for focus in FOCUS:
+        title, minutes, text, used = routine(focus)
+        assert text.count("•") >= 4 and all(s in SOURCES.values() for s in used)
+
+
+def test_editing_a_mobility_session_keeps_its_routine():
+    from app.models.training import Workout, WorkoutType
+    from app.services import session_edits
+    import uuid
+    inp = PlanInputs(week_start=MONDAY, goal="mobility")
+    w = Workout(id=uuid.uuid4(), scheduled_date=MONDAY, sport_type="Mobility", workout_type=WorkoutType("recovery"),
+                name="Hip mobility", description="x", planned_duration_minutes=20, planned_tss=11,
+                target_zones={"slot": "main", "kind": "recovery", "focus": "hips"})
+    session_edits.apply_change(w, inp, by="athlete", minutes=30)
+    assert w.name == "Hip mobility" and "Hip airplane" in w.description

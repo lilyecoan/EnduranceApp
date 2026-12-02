@@ -22,6 +22,7 @@ from typing import Optional
 
 from app.services.health_references import match_topics
 from app.services.health_rules import age_note, match_profile
+from app.services import mobility_library
 
 # Intensity factor (fraction of threshold) by session type.
 IF = {
@@ -41,8 +42,11 @@ WORKOUT_TYPE = {
 }
 TYPICAL_HOURS = {
     "sprint": 5, "olympic": 7, "half_iron": 9, "full_iron": 12, "five_k": 4, "ten_k": 5,
-    "half_marathon": 6, "marathon": 7, "ultramarathon": 9, "other": 5, "gym": 4, "general": 4,
+    "half_marathon": 6, "marathon": 7, "ultramarathon": 9, "other": 5, "gym": 4, "general": 4, "mobility": 2.5,
 }
+NO_RACE_GOALS = ("gym", "general", "mobility")
+# Mobility goal week: (day, focus) for routines; Tuesday is optional easy cardio.
+MOBILITY_WEEK = [(0, "hips"), (2, "upper"), (3, "full"), (5, "lower"), (6, "recovery")]
 TRI = {"sprint", "olympic", "half_iron", "full_iron"}
 RUN = {"five_k", "ten_k", "half_marathon", "marathon", "ultramarathon"}
 HARD = {"tempo", "sweetspot", "intervals", "brick"}
@@ -108,7 +112,7 @@ class Plan:
 
 def phase_for(weeks_to_race: Optional[int], goal: str) -> tuple[str, str, float]:
     """(phase enum value, label, load multiplier)."""
-    if goal in ("gym", "general") or weeks_to_race is None:
+    if goal in NO_RACE_GOALS or weeks_to_race is None:
         return "base", "Ongoing fitness", 1.0
     if weeks_to_race <= 0:
         return "race", "Race week", 0.45
@@ -188,14 +192,15 @@ def _hr(max_hr: Optional[int], lo: float, hi: float) -> str:
     return f" (HR {round(max_hr * lo)}–{round(max_hr * hi)})" if max_hr else ""
 
 
-def describe(sport: str, kind: str, minutes: int, inp: PlanInputs) -> tuple[str, str]:
+def describe(sport: str, kind: str, minutes: int, inp: PlanInputs, focus: Optional[str] = None) -> tuple[str, str]:
     """(name, description) with targets from the athlete's FTP / paces / max HR."""
+    if sport == "Mobility":
+        # Personalized to the athlete's sport, injury notes, conditions and age.
+        title, _, text, _ = mobility_library.routine(focus or "recovery", mobility_needs(inp))
+        return (title if focus or inp.goal == "mobility" else "Mobility & activation"), text
     ftp, pace, css, mhr = inp.ftp_watts, inp.run_threshold_pace, inp.swim_pace_per_100m, inp.max_hr
     wu = 10 if minutes >= 45 else 5
     main = max(minutes - 2 * wu, 10)
-    if sport == "Mobility":
-        return "Mobility & activation", (f"{minutes} min, gentle: foam rolling, hip and ankle mobility, glute bridges, "
-                                         "bird dogs and easy band work. Pain-free range only.")
     if sport == "Strength":
         if inp.goal == "gym":
             return "Strength", (f"{minutes} min: warm-up 8 min mobility, then 4–5 compound lifts (squat or deadlift pattern, "
@@ -241,6 +246,10 @@ def describe(sport: str, kind: str, minutes: int, inp: PlanInputs) -> tuple[str,
     return "Easy cross-training", "Easy bike, swim or elliptical to loosen up. Keep it truly easy."
 
 
+def mobility_needs(inp: PlanInputs) -> "mobility_library.Needs":
+    return mobility_library.needs_for(inp.goal, inp.injuries, inp.conditions, inp.age)
+
+
 def session_load(minutes: float, kind: str) -> int:
     return round(minutes / 60 * IF[kind] ** 2 * 100)
 
@@ -253,7 +262,7 @@ def _round5(x: float) -> int:
 
 def build_week(inp: PlanInputs) -> Plan:
     weeks_to_race = None
-    if inp.race_date and inp.goal not in ("gym", "general"):
+    if inp.race_date and inp.goal not in NO_RACE_GOALS:
         weeks_to_race = max(0, (inp.race_date - inp.week_start).days // 7)
     phase, label, phase_mult = phase_for(weeks_to_race, inp.goal)
     reasons: list[str] = []
@@ -336,6 +345,9 @@ def build_week(inp: PlanInputs) -> Plan:
     if aged:
         notes.append(aged[0] + " (general fitness guidance)")
         sources.extend(aged[1])
+
+    if inp.goal == "mobility":
+        return _mobility_week(inp, notes, sources)
 
     slots = week_shape(inp.goal, phase)
     if phase == "race":
@@ -430,4 +442,44 @@ def build_week(inp: PlanInputs) -> Plan:
         target_load=sum(x["load"] for x in sessions), hours=round(sum(x["duration_min"] for x in sessions) / 60, 1),
         recovery_week=recovery_week, readiness_factor=readiness, reasons=reasons, notes=notes, sessions=sessions,
         sources=list({x["url"]: x for x in sources}.values()),
+    )
+
+
+def _mobility_week(inp: PlanInputs, notes: list[str], sources: list[dict]) -> Plan:
+    """Mobility goal: short, frequent routines with a different focus each day
+    (frequency and session length from the mobility sources), plus optional
+    easy cardio. Load ramping doesn't apply."""
+    needs = mobility_needs(inp)
+    routine_sources: list[dict] = []
+    sessions = []
+    for day, focus in MOBILITY_WEEK:
+        name, minutes, desc, used = mobility_library.routine(focus, needs)
+        routine_sources += used
+        sessions.append({
+            "date": (inp.week_start + timedelta(days=day)).isoformat(), "slot": "main", "sport": "Mobility",
+            "kind": "recovery", "focus": focus, "workout_type": WORKOUT_TYPE["recovery"], "name": name,
+            "intensity": "Mobility", "duration_min": minutes, "distance_m": None,
+            "load": session_load(minutes, "recovery"), "description": desc,
+        })
+    name, desc = describe("Cross", "endurance", 30, inp)
+    sessions.append({
+        "date": (inp.week_start + timedelta(days=1)).isoformat(), "slot": "main", "sport": "Cross",
+        "kind": "endurance", "workout_type": WORKOUT_TYPE["endurance"], "name": f"{name} (optional)",
+        "intensity": ZONE_LABEL["endurance"], "duration_min": 30, "distance_m": None,
+        "load": session_load(30, "endurance"), "description": "Easy walk, ride or swim to keep moving. " + desc,
+    })
+    sessions.sort(key=lambda x: x["date"])
+    reasons = [
+        "Mobility goal: five short routines a week, each with a different focus (hips, spine and shoulders, "
+        "full body, lower legs, recovery), since short, frequent sessions work best.",
+        "Do them as a warm-up before other activity, or on their own; keep holds longer after exercise.",
+        "Aim for about 60 seconds of total stretching per area, at least 2 days a week (ACSM); "
+        "these routines cover that with room to spare.",
+        *needs.notes,
+    ]
+    return Plan(
+        phase="base", phase_label="Mobility", weeks_to_race=None,
+        target_load=sum(x["load"] for x in sessions), hours=round(sum(x["duration_min"] for x in sessions) / 60, 1),
+        recovery_week=False, readiness_factor=1.0, reasons=reasons, notes=notes, sessions=sessions,
+        sources=list({x["url"]: x for x in [*routine_sources, mobility_library.SOURCES["acsm"], *sources]}.values()),
     )

@@ -147,7 +147,7 @@ function SessionCard({ s, state, onLog, todayIso, weekDates, onPlan }: CardProps
             )}
             {s.slot === "strength" && <span className="text-[10px] font-semibold text-muted">Second session</span>}
           </div>
-          <p className="text-[13px] text-muted leading-relaxed mt-1">{renderUnitTokens(s.description, units)}</p>
+          <p className="text-[13px] text-muted leading-relaxed mt-1 whitespace-pre-line">{renderUnitTokens(s.description, units)}</p>
           {changeNote}
           {s.sport === "Race" ? (
             <Link href="/race" className="inline-block mt-2 text-[12px] font-semibold text-lime">Open race-day plan →</Link>

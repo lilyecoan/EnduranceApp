@@ -67,3 +67,42 @@ IronMind adjusts training from what athletes report (daily check-in) and what th
 ## Deliberate gaps
 
 The sources don't give these, so the app has no rules for them rather than invented ones: concussion return-to-play steps, numeric return-to-run timelines, glucose thresholds for T1D, thyroid heart-rate limits, MS cooling temperatures, IBD fueling, and training changes by menstrual-cycle phase (evidence is insufficient per Harvard and Cleveland Clinic).
+
+## Mobility goal: exercise sources
+
+Athletes can pick **Mobility** as their goal (no race). Their week is five short routines with a different focus each day, plus optional easy cardio. Code: `backend/app/services/mobility_library.py`.
+
+| Source | Type | Used for |
+|---|---|---|
+| [Nike: Hip mobility exercises and stretches](https://www.nike.com/a/hip-mobility-exercises-stretches) | Brand article quoting physical therapists (André Williams, DPT; Carol Mack, DPT) | Hip drills (hip airplane, 90/90 stretch, Spiderman lunge, lateral lunge, child's pose) and doses; 5–10 minute sessions, 3–5 times a week; slow, pain-free, use support; see a professional with existing hip, knee or back injuries |
+| [Built With Science: Full body mobility routine](https://builtwithscience.com/fitness-tips/full-body-mobility-routine/) | Fitness educator (joint-by-joint approach credited to Gray Cook, PT, and Mike Boyle) | Towel shoulder stretch, thoracic extensions, cat-cow, 90/90, bench ankle mobilization, goblet squat rock; daily, about 2 sets per drill; dynamic before training, static after |
+| [BarBend: The 12 best mobility exercises](https://barbend.com/best-mobility-exercises/) | Fitness publication, reviewed by Bo Babenko, DPT | 90/90 hip switches, shoulder CARs, thoracic foam rolling, crocodile breathing, Cossack squat, single-leg leg raise, sciatic nerve floss (with its tingling/numbness warning) |
+
+**Could not be read:** [Adidas: How to increase hip mobility](https://www.adidas.com/us/blog/976871-how-to-increase-hip-mobility) (blocked automated access, HTTP 403). Nothing comes from it.
+
+| Day | Routine | Minutes |
+|---|---|---|
+| Mon | Hip mobility | 20 |
+| Tue | Easy cardio (optional) | 30 |
+| Wed | Spine & shoulder mobility | 15 |
+| Thu | Full-body mobility (joint by joint) | 25 |
+| Fri | Rest | – |
+| Sat | Ankles, hamstrings & adductors | 20 |
+| Sun | Easy recovery flow | 15 |
+
+Equipment-heavy drills from BarBend (barbell Kang squat, rack-banded hip mobilization, kettlebell windmill and march, dead hang) are left out of the default routines. All three sources are fitness or brand publications rather than medical guidelines; the routines are general movement guidance, and health notes and check-in rules still apply on top.
+
+### Personalized mobility (added Dec 2, 2026)
+
+Every mobility routine (Mobility goal, and any session a check-in swaps to mobility) is built per athlete by `mobility_library.routine()`. Drills are tagged by body area and by demands (forward bending, twisting, deep loaded squats, floor work, balance).
+
+| Profile input | Effect | Source |
+|---|---|---|
+| Sport goal | Triathletes: shoulders and upper back first; runners: hips, calves, ankles, hamstrings; gym: hips, shoulders, ankles | Built With Science (joint-by-joint), BarBend, Nike |
+| Injury notes naming a body area | Gentle stretches for that area go first, from clinician-designed programs; "should never hurt" | [AAOS OrthoInfo hip](https://www.orthoinfo.org/en/recovery/hip-conditioning-program/), [knee](https://www.orthoinfo.org/en/recovery/knee-conditioning-program/), [foot & ankle](https://www.orthoinfo.org/en/recovery/foot-and-ankle-conditioning-program/), [spine](https://www.orthoinfo.org/en/recovery/spine-conditioning-program/) programs |
+| Osteoporosis / bone loss | No forward-bending or twisting drills; adds head presses and standing back bends | [Bone Health & Osteoporosis Foundation: Protecting your spine](https://www.bonehealthandosteoporosis.org/patients/fracturesfall-prevention/exercisesafe-movement/protecting-your-spine/) |
+| Arthritis | No deep loaded squats; pain-free range only | AAOS, LIV MED (low-impact) |
+| Age 65+ | Adds supported balance work | [ACSM position stand, Garber et al. 2011](https://pubmed.ncbi.nlm.nih.gov/21694556/) (neuromotor training) |
+| Everyone | About 60 s total stretching per muscle group, at least 2 days a week | ACSM (Garber et al. 2011) |
+
+Also used: [NHS flexibility exercises](https://www.nhs.uk/live-well/exercise/flexibility-exercises/) (neck rotation, neck stretch, side bend). Could not be read: AAOS shoulder program (404) and the National Institute on Aging exercise pages (blocked), so neither is used.

@@ -59,14 +59,15 @@ const GUIDES: Record<Exclude<DeviceId, "none">, Guide> = {
     sources: ["health_auto_export", "file_upload"],
   },
   other_watch: {
-    label: "Other watch (COROS, Wahoo, Polar, Suunto…)",
+    label: "Other watch or ring (COROS, Wahoo, Polar, Suunto, Oura…)",
     hint: "Sync via Intervals.icu, or upload .fit files",
     icon: Zap,
     steps: [
+      <><b>Oura ring on iPhone:</b> in the Oura app, turn on Apple Health sharing, then set up <b>Apple Health (automatic)</b> below.</>,
       <>Check whether your brand is listed under <b>Settings → Connections</b> on {ext("https://intervals.icu", "intervals.icu")}; if so, connect it there and then connect Intervals.icu below.</>,
       <>Otherwise, export workouts from your watch&apos;s app as <b>.fit</b> files and upload them (or a .zip of them) below.</>,
     ],
-    sources: ["intervals_icu", "file_upload"],
+    sources: ["health_auto_export", "intervals_icu", "file_upload"],
   },
   strava: {
     label: "I only use Strava",

@@ -28,7 +28,7 @@ const PROVIDER_INFO = {
   },
   health_auto_export: {
     name: "Apple Health (automatic)",
-    blurb: "Sends workouts, sleep, resting HR, HRV, steps and weight from your iPhone automatically, using the Health Auto Export app. Garmin users on iPhone: turn on Garmin Connect's Apple Health sharing and your Garmin workouts, sleep and steps come through this way too (Garmin doesn't share HRV).",
+    blurb: "Sends workouts, sleep, resting HR, HRV, steps and weight from your iPhone automatically, using the Health Auto Export app. Garmin users on iPhone: turn on Garmin Connect's Apple Health sharing and your Garmin workouts, sleep and steps come through this way too (Garmin doesn't share HRV). Oura users: turn on Apple Health in the Oura app to bring your ring data in the same way.",
     badge: "iPhone",
   },
   file_upload: {
