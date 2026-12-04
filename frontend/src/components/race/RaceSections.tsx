@@ -7,7 +7,7 @@ import { StatTile } from "@/components/ui/StatTile";
 import { TimelineItem } from "@/components/ui/TimelineItem";
 import { useUnits } from "@/components/units/UnitsProvider";
 import type { NutritionPlan, Race } from "@/lib/raceApi";
-import { goalLabel, isMultisport } from "@/lib/raceTypes";
+import { goalLabel, goalOption, heroImage, isMultisport } from "@/lib/raceTypes";
 import { buildProgress, BUILD_WEEKS } from "@/lib/raceProgress";
 import { PHASES, buildTimelineRows, rowMeta, type Phase } from "@/lib/raceTimeline";
 import {
@@ -82,11 +82,38 @@ function Distances({ race }: { race: Race }) {
   );
 }
 
+/** Hero for athletes training without a race (gym, mobility, general fitness). */
+export function GoalHero({ goal, onAddRace }: { goal: string; onAddRace: () => void }) {
+  const option = goalOption(goal);
+  return (
+    <div className="relative flex flex-col justify-between overflow-hidden rounded-[32px] h-[400px] lg:h-[480px] p-5 lg:p-7 w-full lg:max-w-[1000px]">
+      <Image src={heroImage(goal).src} alt="" fill priority sizes="(min-width: 1024px) 1000px, 100vw" className="object-cover"
+        style={{ objectPosition: heroImage(goal).position }} />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/5 via-40% to-black/90" />
+      <span className={`${glass} relative self-start flex gap-2 items-center px-3.5 py-2 rounded-full`}>
+        <FigmaIcon name="dot-lime.svg" size={8} original />
+        <span className="text-[10px] lg:text-[11px] font-semibold text-white tracking-[1.1px] uppercase">Training for</span>
+      </span>
+      <div className="relative flex flex-col gap-3">
+        <h2 className="text-[40px] lg:text-[64px] leading-[0.95] font-semibold text-white tracking-[-0.04em]">{goalLabel(goal)}</h2>
+        {option?.tagline && <p className="text-sm lg:text-base text-white/85 max-w-xl">{option.tagline}</p>}
+        <div className="flex flex-wrap gap-2 pt-1">
+          <Link href="/plan" className="bg-lime text-ink rounded-full px-4 py-2.5 text-[13px] font-semibold">See this week&apos;s plan →</Link>
+          <button onClick={onAddRace} className={`${glass} text-white rounded-full px-4 py-2.5 text-[13px] font-semibold`}>
+            Signed up for an event? Add it
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function RaceHero({ race, onEdit }: { race: Race; onEdit: () => void }) {
   const date = new Date(race.race_date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
   return (
     <div className="relative flex flex-col justify-between overflow-hidden rounded-[32px] h-[440px] lg:h-[480px] p-5 lg:p-7 flex-1 min-w-0">
-      <Image src="/figma/race-hero.png" alt="" fill priority sizes="(min-width: 1024px) 60vw, 100vw" className="object-cover" />
+      <Image src={heroImage(race.race_type).src} alt="" fill priority sizes="(min-width: 1024px) 60vw, 100vw" className="object-cover"
+        style={{ objectPosition: heroImage(race.race_type).position }} />
       <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/5 via-40% to-black/90" />
       <div className="relative flex items-center justify-between gap-2">
         <span className={`${glass} flex gap-2 items-center px-3.5 py-2 rounded-full min-w-0`}>

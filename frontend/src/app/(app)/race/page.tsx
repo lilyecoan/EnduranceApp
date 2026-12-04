@@ -9,13 +9,13 @@ import { TopBar } from "@/components/layout/TopBar";
 import { RaceSetupForm } from "@/components/race/RaceSetupForm";
 import { SlideButton } from "@/components/race/SlideButton";
 import {
-  Conditions, Countdown, Fueling, PacingLocked, RaceActions, RaceHero, RaceTimeline, Sources,
+  Conditions, Countdown, Fueling, GoalHero, PacingLocked, RaceActions, RaceHero, RaceTimeline, Sources,
 } from "@/components/race/RaceSections";
 import { StatTile } from "@/components/ui/StatTile";
 import { FigmaIcon } from "@/components/ui/FigmaIcon";
 import { useUnits } from "@/components/units/UnitsProvider";
 import { fetchRace, generateNutritionPlan, type Race } from "@/lib/raceApi";
-import { GOALS, goalLabel } from "@/lib/raceTypes";
+import { GOALS } from "@/lib/raceTypes";
 import { formatRunPace, formatSwimPace } from "@/lib/units";
 
 export default function RacePage() {
@@ -71,7 +71,7 @@ export default function RacePage() {
       <div className="lg:hidden flex flex-col gap-1.5">
         <h1 className="text-[40px] leading-none font-semibold text-fg tracking-[-1.6px]">Race<br />Strategy</h1>
         <p className="text-sm text-muted">
-          {days !== null && days >= 0 ? `${days} days until race day` : "Plan your race day"}
+          {days !== null && days >= 0 ? `${days} days until race day` : noRaceGoal ? "No race needed for your goal" : "Plan your race day"}
         </p>
       </div>
       {children}
@@ -82,6 +82,10 @@ export default function RacePage() {
     return shell(<p className="text-sm text-muted">{loadError ? "Couldn't load your race." : "Loading race…"}</p>);
   }
 
+  if (noRaceGoal && !race && !editing && profile?.training_goal) {
+    return shell(<GoalHero goal={profile.training_goal} onAddRace={() => setEditing(true)} />);
+  }
+
   if (!race || editing) {
     return shell(
       <div className="max-w-2xl flex flex-col gap-4">
@@ -89,13 +93,14 @@ export default function RacePage() {
           <h2 className="text-2xl font-semibold text-fg tracking-[-0.48px]">{race ? "Edit your race" : "Add your race"}</h2>
           <p className="text-sm text-muted mt-1.5">
             {noRaceGoal && !race
-              ? `You're training for ${goalLabel(profile?.training_goal).toLowerCase()}, so there's no race to plan for. Add one if you sign up for an event.`
+              ? "Add the event you signed up for. Your training goal stays the same until you change it in your profile."
               : "Paste the race's official page and we'll fill in what we can, then build a race-day plan around its start time, weather, altitude and your health notes."}
           </p>
         </div>
         <div className="bg-surface border border-stroke rounded-[28px] p-5 lg:p-7">
           <RaceSetupForm race={race} goal={noRaceGoal ? undefined : profile?.training_goal ?? undefined}
-            onSaved={(saved) => { setRace(saved); setEditing(false); }} onCancel={race ? () => setEditing(false) : undefined} />
+            onSaved={(saved) => { setRace(saved); setEditing(false); }}
+            onCancel={race || noRaceGoal ? () => setEditing(false) : undefined} />
         </div>
       </div>,
     );

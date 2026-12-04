@@ -68,4 +68,4 @@ Evidence vs. assumptions: rows citing terms, reviews or sources are evidence; th
 | Health and mobility sources | see `docs/health-rules-research.md` | Read and paraphrased; no text reproduced | Rules and routines |
 | Nutrition guidance | ACSM, ISSN position stands | Cited | Race-day fueling |
 
-| Race hero image | `frontend/public/figma/race-hero.png` | AI-generated with ChatGPT (OpenAI); OpenAI's terms assign output rights to the user | Race Strategy hero; credited as AI-generated |
+| Hero images | `frontend/public/figma/race-hero.png`, `frontend/public/heroes/*` | AI-generated with ChatGPT (OpenAI); OpenAI's terms assign output rights to the user | Race tab hero per goal (triathlon, running, gym, mobility, general); credited as AI-generated |

@@ -49,7 +49,7 @@ I extended my own earlier prototype, EnduranceApp (Sep 9, 2026). A repository re
 | Database | Neon Postgres | Managed, free tier, works with Cloud Run |
 | Hosting | Google Cloud Run + Secret Manager | Public URL, secrets out of the repo |
 | Data | Intervals.icu, Strava, file upload, Health Auto Export | Real device data without provider business approval |
-| AI tools | Claude Code, Figma (via the Figma MCP), ChatGPT | I built with Claude Code by giving it a brief, specs, a plan and research, then the design through the Figma MCP. It took many iterations and prompts, plus rule-based files for medical data and research. ChatGPT generated the race hero image |
+| AI tools | Claude Code, Figma (via the Figma MCP), ChatGPT | I built with Claude Code by giving it a brief, specs, a plan and research, then the design through the Figma MCP. It took many iterations and prompts, plus rule-based files for medical data and research. ChatGPT generated the hero image for each goal |
 
 ## Design
 
@@ -146,7 +146,7 @@ It began as a training plan just for me, for Ironman 70.3 around my own health c
 - **Services:** Clerk, Google Gemini API, Neon, Google Cloud Run, Intervals.icu, Strava API, Health Auto Export, Open-Meteo (CC BY 4.0), MedlinePlus (NLM).
 - **Health and mobility sources:** Cleveland Clinic, NIAMS (NIH), Luo et al. 2024 (J Sport Health Sci), Autoimmune Institute, Welltory, Harvard Chan / Apple Women's Health Study, Aaptiv, Alexandria Emergency Hospital, LIV MED, Nike, Built With Science, BarBend, AAOS OrthoInfo, NHS, Bone Health & Osteoporosis Foundation, ACSM (Garber et al. 2011); full links in `docs/health-rules-research.md`.
 - **Nutrition:** ACSM and ISSN position stands.
-- **Design:** my own IronMind Figma file. Race hero image AI-generated with ChatGPT (OpenAI).
+- **Design:** my own IronMind Figma file. Hero images for each goal (triathlon, running, gym, mobility, general fitness) AI-generated with ChatGPT (OpenAI).
 - **AI assistance:** built with Claude Code (Anthropic); transcripts in `transcripts/`.
 
 ---
