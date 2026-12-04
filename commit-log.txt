@@ -1,3 +1,31 @@
+commit ceab1acba31fd6f12634da5ccf08466ad7615597
+Author: Lily <lilyecoan@gmail.com>
+Date:   2026-12-03 21:57:01 -0600
+
+Race tab hero image per goal; goal hero for non-race goals
+
+- Hero photo follows the training goal: triathlon (bike), running races
+  (runner), gym, mobility and general fitness. Each goal names its image
+  kind in raceTypes.ts; portrait photos carry an object-position so the
+  subject stays in frame on the wide card.
+- Gym, Mobility and General fitness athletes get a goal hero on the Race
+  tab (goal, tagline, link to this week's plan, "add an event") instead
+  of a "no race" message.
+- Images AI-generated with ChatGPT; credited in research.md and the
+  breakdown.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 32c3728b63fe3e8fd27d5a94b17e35934b8f3f89
+Author: Lily <lilyecoan@gmail.com>
+Date:   2026-12-03 21:19:30 -0600
+
+Phase 5: update commit-log.txt
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
 commit fbad4ef1cd9d930620e63febbdddae0cb11b5595
 Author: Lily <lilyecoan@gmail.com>
 Date:   2026-12-03 21:19:30 -0600
