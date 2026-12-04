@@ -1,3 +1,80 @@
+commit 85eeaa40950b607f981d0a82ae1ea5a035e2e71f
+Author: Lily <lilyecoan@gmail.com>
+Date:   2026-12-02 12:55:46 -0600
+
+Mobility goal with personalized routines; Oura via Apple Health guidance
+
+- New "Mobility" goal (no race): five short routines a week with a
+  different focus (hips, spine & shoulders, full body, lower legs,
+  recovery) plus optional easy cardio.
+- mobility_library.py: drills tagged by body area and demands (forward
+  bending, twisting, deep loaded squats, floor, balance). Routines are built
+  per athlete from sport goal, injury notes (gentle AAOS drills first),
+  osteoporosis (no flexion/twisting, BHOF spine-safe drills), arthritis (no
+  deep loaded squats) and age 65+ (supported balance). Also used for any
+  session a check-in swaps to mobility.
+- Sources: Nike, Built With Science, BarBend (user-provided); AAOS
+  OrthoInfo conditioning programs, NHS, Bone Health & Osteoporosis
+  Foundation, ACSM position stand (Garber 2011). Documented in
+  docs/health-rules-research.md; unreadable pages noted.
+- Settings and onboarding point Oura users to Apple Health sharing
+  (existing Health Auto Export path); no direct Oura API for now.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit a4acaecf4e8e771c85d66742b3df1b724bd52fbd
+Author: Lily <lilyecoan@gmail.com>
+Date:   2026-11-30 16:55:00 -0600
+
+Pin Gemini model with retry and fallback; redact new Google key format
+
+- All AI calls (coach message, race-page reading, race health notes) go
+  through app/services/ai.py: pinned gemini-3.5-flash-lite, one retry on
+  overload/quota errors, then gemini-3.1-flash-lite. Rule-based fallbacks
+  are unchanged.
+- The app now uses a paid-tier key (billed project), so athlete content is
+  not used to improve Google's products and limits are much higher. The
+  key lives only in backend/.env and Secret Manager.
+- Transcript exporter also redacts Google's new "AQ." API key format.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 6a319cc4d8e54f509f4e33f81b7ec96dc3fa3519
+Author: Lily <lilyecoan@gmail.com>
+Date:   2026-11-30 16:39:49 -0600
+
+Session edit button, check-in plan adjustments, research-based health rules
+
+- Edit any upcoming session: move day (swaps if the day is taken), change
+  sport or length, or skip; Undo restores the exact original (and the
+  swapped partner). Totals and adaptation follow the edits.
+- Saving a check-in adjusts that day's sessions by rule (pain, illness,
+  flares, glucose, low energy) and shows what changed with sources;
+  check-in changes undo separately from the athlete's own edits, never
+  override them, and skip sessions already done.
+- health_rules.py: knowledge base from 11 sources (Cleveland Clinic, NIAMS,
+  Luo et al. 2024 systematic review, Harvard/Apple Women's Health Study,
+  Autoimmune Institute, Welltory, and labelled lower-authority blogs) with
+  20 check-in rules and profile conditions that shape the weekly plan
+  (no back-to-back hard days for inflammatory arthritis/autoimmune, hold
+  load for post-exertional malaise, MS/lupus notes, age notes). No
+  cycle-phase rules or invented thresholds where sources give none.
+- docs/health-rules-research.md documents sources, rules and gaps.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit bf66bdefae5f70f9ff681964a4e1073d77b792db
+Author: Lily <lilyecoan@gmail.com>
+Date:   2026-11-30 16:06:22 -0600
+
+Phase 4 deliverables: update commit-log.txt
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
 commit 409139decb7a4c62adbf4a231640f48f929cdb80
 Author: Lily <lilyecoan@gmail.com>
 Date:   2026-11-30 16:06:20 -0600
