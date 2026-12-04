@@ -1,3 +1,42 @@
+commit fbad4ef1cd9d930620e63febbdddae0cb11b5595
+Author: Lily <lilyecoan@gmail.com>
+Date:   2026-12-03 21:19:30 -0600
+
+Phase 5: project documents, breakdown draft, simplification review fixes
+
+Project documents (project-5-template/): pitch, research, spec, plan and
+AGENTS.md filled in from the project; breakdown draft with screenshots,
+peer-review feedback and the developer's own goals and motivation.
+
+Simplification review (recorded in plan.md):
+- Primary limiter picked the strongest known sport instead of the
+  weakest (left over from the original review); now the weakest, unknown
+  with fewer than two known sports. Two new tests.
+- No demo-data fallback: the snapshot returns empty values ("none")
+  instead of a sample fixture, so pages show missing data and the AI
+  coach is never given sample numbers. Copy updated.
+- Removed dead code: shared-login garmin_service.py, mockData.ts,
+  DemoBanner, the garminconnect dependency and GARMIN_* settings.
+- NO_RACE_GOALS defined once (plan generator).
+- Settings hides "Connect" for sources whose sign-in isn't configured.
+- Less crowded: saved check-in collapses to one row; removed the sidebar
+  "Ask your AI coach" card (no chat exists) and tiles for metrics no
+  source provides (Body Battery, Stress, Recovery Time).
+- Transcript exporter also redacts base64 tokens and JSON "*_token"
+  fields.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 72460bd31f259b149de0a3104a3df9e9d6d0565b
+Author: Lily <lilyecoan@gmail.com>
+Date:   2026-12-03 20:36:05 -0600
+
+Phase 5 snapshot: save transcripts, update commit-log.txt
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
 commit 85eeaa40950b607f981d0a82ae1ea5a035e2e71f
 Author: Lily <lilyecoan@gmail.com>
 Date:   2026-12-02 12:55:46 -0600
