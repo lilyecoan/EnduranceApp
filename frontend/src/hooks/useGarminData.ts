@@ -1,15 +1,14 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { fetchGarminSnapshot, type GarminSnapshot } from "@/lib/garminApi";
-import { mockGarminData } from "@/lib/mockData";
+import { EMPTY_SNAPSHOT, fetchGarminSnapshot, type GarminSnapshot, type SnapshotSource } from "@/lib/garminApi";
 
 const REFRESH_MS = 5 * 60 * 1000; // refresh every 5 minutes
 
 export function useGarminData(refreshKey = 0) {
   const { getToken } = useAuth();
-  const [data, setData] = useState<GarminSnapshot>(mockGarminData);
-  const [source, setSource] = useState<"live" | "demo">("demo");
+  const [data, setData] = useState<GarminSnapshot>(EMPTY_SNAPSHOT);
+  const [source, setSource] = useState<SnapshotSource>("none");
   const [asOf, setAsOf] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 

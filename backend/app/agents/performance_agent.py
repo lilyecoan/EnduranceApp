@@ -59,10 +59,17 @@ def performance_agent(state: AgentState) -> AgentState:
         else:
             swim_level = "unknown"
 
+        # The limiter is the weakest sport among those we can classify. With
+        # fewer than two known sports, or all at the same level, there is
+        # nothing to compare, so it stays unknown.
         levels = {"swim": swim_level, "bike": bike_level, "run": run_level}
-        order = ["elite", "advanced", "intermediate", "beginner", "unknown"]
-        limiter = min(levels.items(), key=lambda x: order.index(x[1]) if x[1] in order else 99)
-        primary_limiter = f"{limiter[0].title()} ({limiter[1]})"
+        order = ["elite", "advanced", "intermediate", "beginner"]
+        known = {sport: lvl for sport, lvl in levels.items() if lvl in order}
+        if len(known) >= 2 and len(set(known.values())) > 1:
+            sport, lvl = max(known.items(), key=lambda x: order.index(x[1]))
+            primary_limiter = f"{sport.title()} ({lvl})"
+        else:
+            primary_limiter = "unknown"
 
         # Race-time prediction removed: the previous bike-split formula used
         # an unvalidated, dimensionally-unjustified constant and produced

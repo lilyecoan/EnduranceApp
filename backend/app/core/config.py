@@ -22,9 +22,6 @@ class Settings(BaseSettings):
 
     openweather_api_key: str = ""
 
-    garmin_email: str = ""
-    garmin_password: str = ""
-
     # Clerk auth
     clerk_secret_key: str = ""
     clerk_publishable_key: str = ""

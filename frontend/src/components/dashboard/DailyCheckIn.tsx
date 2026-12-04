@@ -98,7 +98,7 @@ export function DailyCheckIn({ className = "", onSaved }: { className?: string; 
 
   return (
     <div id="check-in" className={`scroll-mt-6 rounded-[24px] border border-stroke bg-surface p-5 ${className}`}>
-      <div className="flex items-center justify-between gap-2 mb-1">
+      <div className={`flex items-center justify-between gap-2 ${open ? "mb-1" : ""}`}>
         <div className="flex items-center gap-2">
           <ClipboardCheck className="w-4 h-4 text-[#4ade80]" />
           <h3 className="text-sm font-semibold text-white">Daily check-in</h3>
@@ -110,12 +110,11 @@ export function DailyCheckIn({ className = "", onSaved }: { className?: string; 
           </button>
         )}
       </div>
-      <p className="text-[11px] text-muted mb-3">
-        30 seconds each morning. Everything is optional; type numbers from your watch or scale if it isn&apos;t connected.
-      </p>
-
       {open && (
         <>
+          <p className="text-[11px] text-muted mb-3">
+            30 seconds each morning. Everything is optional; type numbers from your watch or scale if it isn&apos;t connected.
+          </p>
           <div className="grid sm:grid-cols-3 gap-3 mb-3">
             {SCALES.map((s) => (
               <div key={s.key}>

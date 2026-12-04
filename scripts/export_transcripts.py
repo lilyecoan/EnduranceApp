@@ -19,6 +19,8 @@ SECRET = re.compile(
     r"|gh[opsu]_[A-Za-z0-9]{4,}|AKIA[0-9A-Z]{16}|postgres(?:ql)?(?:\+\w+)?://[^\s\"'\\]+"
     r"|npg_[A-Za-z0-9]{6,}|AIza[0-9A-Za-z_-]{20,}|AQ\.[0-9A-Za-z_.-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
     r"|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_-]+)?"
+    r"|eyJ[A-Za-z0-9+/_=-]{30,}"  # base64-encoded JSON blobs (e.g. refresh tokens)
+    r"|(?i:\\?\"[\w-]*(?:token|secret|password|api[_-]?key)\\?\"\s*:\s*\\?\")[^\"\\]{8,}"
     r"|(?i:(?:api[_-]?key|secret|password|token)\s*[=:]\s*)[^\s\"'`]{8,})"
 )
 MAX_TOOL_OUT = 2000

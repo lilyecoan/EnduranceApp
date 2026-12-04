@@ -269,7 +269,11 @@ export default function ProfilePage() {
               </div>
               <div className="rounded-[24px] border border-[#d97706]/20 bg-[#d97706]/5 p-4">
                 <h3 className="text-xs font-semibold text-[#fbbf24] mb-3 uppercase tracking-wider">Primary Limiter</h3>
-                <p className="text-sm text-muted">{performance.primary_limiter}</p>
+                <p className="text-sm text-muted">
+                  {performance.primary_limiter === "unknown"
+                    ? "Add your FTP, swim pace and run threshold pace (at least two) to compare your sports."
+                    : performance.primary_limiter}
+                </p>
               </div>
             </div>
           )}

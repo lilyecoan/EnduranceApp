@@ -90,20 +90,7 @@ export function Sidebar() {
 
       <div className="flex-1 min-h-4" />
 
-      <div className="bg-surface border border-lime rounded-[24px] p-[18px] flex flex-col gap-3 w-full">
-        <div className="flex gap-2 items-center">
-          <FigmaIcon name="icon-sparkle-lime.svg" size={18} original />
-          <span className="text-sm font-semibold text-fg">Ask your AI coach</span>
-        </div>
-        <p className="text-xs leading-[1.45] text-muted">
-          “How should I adjust fueling if it’s hotter than forecast?”
-        </p>
-        <Link href="/" className="bg-lime rounded-full px-3.5 py-2.5 text-center text-[13px] font-semibold text-ink hover:bg-lime/90">
-          See today&apos;s coaching
-        </Link>
-      </div>
-
-      <div className="flex flex-col gap-1 w-full -mt-3">
+      <div className="flex flex-col gap-1 w-full">
         <Link
           href={SETTINGS.href}
           className={`flex gap-3.5 items-center px-4 py-2.5 rounded-full text-[15px] font-medium ${

@@ -4,8 +4,7 @@
 # Usage: scripts/deploy_gcp.sh <file-containing-neon-DATABASE_URL>
 #
 # Secret values are read from backend/.env at run time and stored in Secret
-# Manager; nothing secret is written to this repo. The Garmin demo login
-# (GARMIN_EMAIL/PASSWORD) is intentionally not deployed.
+# Manager; nothing secret is written to this repo.
 set -euo pipefail
 
 PROJECT=project-6b54a019-cdf3-4a73-9ad

@@ -1,10 +1,8 @@
 """Daily wellness snapshot for the dashboard and coaching agents.
 
 Built from the athlete's own synced/uploaded RecoveryMetric rows when they
-exist ("live"); otherwise returns the static demo fixture ("demo"). It never
-falls back to the shared GARMIN_EMAIL login: that is one real person's
-account, and serving it to other athletes would leak their data. Keys match
-the GarminService snapshot the agents already read.
+exist ("live"); otherwise every value is None ("none"), so the agents and
+pages show missing data instead of sample numbers.
 Values a source doesn't provide stay None — nothing is filled in.
 """
 from datetime import date, timedelta
@@ -14,7 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.recovery import RecoveryMetric
 from app.models.user import User
-from app.services.garmin_service import demo_snapshot
 from app.services.sources import AI_EXCLUDED_SOURCES
 
 _LOOKBACK_DAYS = 14
@@ -53,10 +50,10 @@ async def build_snapshot(db: AsyncSession, user: User) -> dict:
         key=lambda r: (r.date, -_SOURCE_PRIORITY.get(r.source, 9)),
         reverse=True,
     )
-    if not rows:
-        return demo_snapshot()
-
     snapshot: dict = dict.fromkeys(_SNAPSHOT_KEYS)
+    if not rows:
+        return {**snapshot, "source": "none", "data_source": None, "data_date": None}
+
     for field in ("hrv_rmssd", "sleep_score", "sleep_duration_seconds", "training_readiness_score",
                   "resting_hr", "weight_kg", "ctl", "atl"):
         snapshot[field], _ = _latest(rows, field)

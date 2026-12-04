@@ -20,13 +20,13 @@ from app.services.health_references import HealthContext, build_health_context
 from app.services.profile_service import get_or_create_athlete_profile, get_or_create_medical_profile
 from app.services.race_conditions import ATTRIBUTION, Place, RaceConditions, geocode, race_conditions
 from app.services.race_info import RACE_TYPES, ImportResult, import_race
+from app.services.plan_generator import NO_RACE_GOALS
 from app.services.race_nutrition import RaceInputs, build_plan
 
 log = structlog.get_logger()
 
 router = APIRouter(prefix="/race", tags=["race"])
 
-NO_RACE_GOALS = ("gym", "general", "mobility")
 DEFAULT_START = time(7, 0)
 
 

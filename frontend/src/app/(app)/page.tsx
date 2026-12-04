@@ -1,12 +1,11 @@
 "use client";
 import { useState } from "react";
 import { useUser } from "@clerk/nextjs";
-import { Heart, Zap, Moon, Battery, Brain, Activity, TrendingUp } from "lucide-react";
+import { Heart, Zap, Moon, Activity, TrendingUp } from "lucide-react";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { ScoreRing } from "@/components/dashboard/ScoreRing";
 import { CoachCard } from "@/components/dashboard/CoachCard";
 import { RaceCountdown } from "@/components/dashboard/RaceCountdown";
-import { DemoBanner } from "@/components/dashboard/DemoBanner";
 import { HealthCard } from "@/components/dashboard/HealthCard";
 import { DailyCheckIn } from "@/components/dashboard/DailyCheckIn";
 import { useGarminData } from "@/hooks/useGarminData";
@@ -54,21 +53,19 @@ export default function OverviewPage() {
               </span>
             </div>
           )}
-          <div
-            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${
-              source === "live"
-                ? "bg-lime/10 text-lime border border-lime/20"
-                : "bg-surface2 text-muted/70 border border-stroke"
-            }`}
-          >
-            <div className={`w-1.5 h-1.5 rounded-full ${source === "live" ? "bg-lime animate-pulse" : "bg-muted/50"}`} />
-            {source === "live" ? "Your data" : "Demo Data"}
-          </div>
+          {source === "live" && (
+            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-lime/10 text-lime border border-lime/20">
+              <div className="w-1.5 h-1.5 rounded-full bg-lime animate-pulse" />
+              Your data
+            </div>
+          )}
         </div>
       </div>
 
-      {source === "demo" && (
-        <DemoBanner className="mb-4" message="No wellness data yet, so this shows demo data. Do today's check-in below, or connect a source in Settings." />
+      {source === "none" && (
+        <p className="mb-4 text-xs text-muted">
+          No wellness data yet. Do today&apos;s check-in below, or connect a source in Settings, and your numbers will appear here.
+        </p>
       )}
 
       <DailyCheckIn className="mb-6" onSaved={() => setRefreshKey((k) => k + 1)} />
@@ -121,7 +118,7 @@ export default function OverviewPage() {
       )}
 
       {/* Recovery scores row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
         <div className="col-span-2 lg:col-span-1 rounded-[24px] border border-stroke bg-surface p-4">
           <p className="text-[9px] font-bold text-muted uppercase tracking-[0.15em] mb-4">Today&apos;s Scores</p>
           <div className="flex items-center justify-around">
@@ -154,7 +151,6 @@ export default function OverviewPage() {
           subtext={g.sleep_duration_seconds ? formatDuration(g.sleep_duration_seconds) : undefined}
           icon={Moon}
         />
-        <StatCard label="Body Battery" value={g.body_battery_morning ?? "—"} unit="%" icon={Battery} />
       </div>
 
       {/* Middle row: Load · Race */}
@@ -191,7 +187,7 @@ export default function OverviewPage() {
       </div>
 
       {/* Stats row */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-3 gap-3">
         <StatCard
           label="FTP"
           value={g.ftp ?? "—"}
@@ -201,7 +197,6 @@ export default function OverviewPage() {
         />
         <StatCard label="VO₂ Max" value={g.vo2_max ?? "—"} unit="ml/kg/min" icon={TrendingUp} />
         <StatCard label="Resting HR" value={g.resting_hr ?? "—"} unit="bpm" icon={Heart} />
-        <StatCard label="Stress" value={g.stress_avg ?? "—"} unit="/100" icon={Brain} />
       </div>
     </div>
   );

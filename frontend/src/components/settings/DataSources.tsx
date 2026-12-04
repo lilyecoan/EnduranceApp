@@ -309,11 +309,12 @@ export default function DataSources({ only, embedded = false, returnTo = "/setti
             </>
           ) : (
             <>
-              <button className={primaryCls} disabled={!!busy || !s.oauth_available || !configured}
-                title={s.oauth_available ? undefined : "Sign-in for this source isn't set up on the server yet"}
-                onClick={() => run(`${id}-oauth`, async () => startOAuth(await getToken(), id, returnTo))}>
-                <Link className="w-3.5 h-3.5" /> Connect {info.name}
-              </button>
+              {s.oauth_available && (
+                <button className={primaryCls} disabled={!!busy || !configured}
+                  onClick={() => run(`${id}-oauth`, async () => startOAuth(await getToken(), id, returnTo))}>
+                  <Link className="w-3.5 h-3.5" /> Connect {info.name}
+                </button>
+              )}
               {s.api_key_available && (
                 <button className={buttonCls} disabled={!!busy || !configured} onClick={() => setShowKeyForm((v) => !v)}>
                   <Key className="w-3.5 h-3.5" /> Use personal API key
@@ -324,7 +325,9 @@ export default function DataSources({ only, embedded = false, returnTo = "/setti
         </div>
         {!s.connected && !s.oauth_available && (
           <p className="text-[10px] text-muted/70 mt-2">
-            One-click sign-in for {info.name} isn&apos;t set up on this server yet.
+            {s.api_key_available
+              ? `One-click sign-in for ${info.name} isn't available yet; use a personal API key instead.`
+              : `Connecting ${info.name} isn't available yet.`}
           </p>
         )}
 
@@ -360,8 +363,8 @@ export default function DataSources({ only, embedded = false, returnTo = "/setti
         <>
           <p className="text-[9px] font-bold text-muted uppercase tracking-[0.15em] mb-1">Data sources</p>
           <p className="text-xs text-muted mb-3">
-            Pick where your training data comes from. You can use more than one; until you connect something, the
-            dashboard shows clearly labeled demo data.
+            Pick where your training data comes from. You can use more than one, or type numbers into the daily
+            check-in instead.
           </p>
         </>
       )}

@@ -270,7 +270,7 @@ function Onboarding() {
                   <button onClick={() => setStep(4)}
                     className="text-left p-4 rounded-lg border border-dashed border-stroke hover:border-muted">
                     <div className="text-sm font-semibold text-fg/80">No device / set up later</div>
-                    <div className="text-[11px] text-muted">You&apos;ll see demo data until you connect something</div>
+                    <div className="text-[11px] text-muted">Use the daily check-in until you connect something</div>
                   </button>
                 </div>
               </div>
@@ -323,8 +323,8 @@ function Onboarding() {
           <div className="rounded-[24px] border border-stroke bg-surface p-6 space-y-3">
             <h2 className="text-lg font-semibold text-white">You&apos;re set</h2>
             <p className="text-sm text-fg/80">
-              Your dashboard uses your own data wherever you&apos;ve connected it, and clearly labeled demo data everywhere
-              else. You can add or remove data sources any time in <b>Settings</b>.
+              Your dashboard uses only your own data: what you connect and what you enter in the daily check-in.
+              Anything missing shows as missing. You can add or remove data sources any time in <b>Settings</b>.
             </p>
             <div className="flex justify-between pt-2">
               <button className={ghostCls} onClick={() => setStep(3)}>

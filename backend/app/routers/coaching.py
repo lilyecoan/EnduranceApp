@@ -247,5 +247,5 @@ async def get_garmin_snapshot(
     db: AsyncSession = Depends(get_db),
 ):
     """Return today's wellness snapshot: the athlete's own synced/uploaded data
-    when available ("live"), else the shared demo fixture ("demo")."""
+    when available ("live"), else all-empty values ("none")."""
     return await build_snapshot(db, current_user)

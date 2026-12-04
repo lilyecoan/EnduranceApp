@@ -86,7 +86,7 @@ export type CoachingPlan = {
 export type CoachingRunResult = {
   plan: CoachingPlan | null;
   errors: string[];
-  garminSource: "live" | "demo" | "unknown";
+  garminSource: "live" | "none" | "unknown";
   /** True when the server reused today's plan because nothing changed. */
   cached?: boolean;
 };

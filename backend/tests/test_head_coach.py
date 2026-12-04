@@ -42,8 +42,8 @@ async def test_recovery_and_training_load_messages_both_survive():
         "sleep_score": 40,
         "ctl": 40,
         "atl": 70,
-        "tsb": -30,  # ctl - atl, computed upstream by garmin_service.py -> "High fatigue" -> should_reduce
-        "source": "demo",
+        "tsb": -30,  # ctl - atl, computed upstream by snapshot.py -> "High fatigue" -> should_reduce
+        "source": "none",
     }
     ctx = AthleteContext(user_id="u1", weight_kg=70)
     plan, errors = await _run(ctx, garmin_data)
@@ -55,14 +55,14 @@ async def test_recovery_and_training_load_messages_both_survive():
 
 async def test_empty_recovery_does_not_trigger_fatigue_alert():
     ctx = AthleteContext(user_id="u1", weight_kg=70)
-    plan, _ = await _run(ctx, {"source": "demo"})
+    plan, _ = await _run(ctx, {"source": "none"})
     assert plan.recovery.score is None
     assert not any("Recovery Alert" in m for m in plan.key_messages)
 
 
 async def test_nutrition_calories_consistent_with_macros():
     ctx = AthleteContext(user_id="u1", weight_kg=70)
-    plan, _ = await _run(ctx, {"source": "demo"})
+    plan, _ = await _run(ctx, {"source": "none"})
     n = plan.nutrition
     implied = round(n.protein_g * 4 + n.carbs_g * 4 + n.fat_g * 9)
     assert n.daily_calories == implied
@@ -70,5 +70,5 @@ async def test_nutrition_calories_consistent_with_macros():
 
 async def test_no_gemini_and_no_rule_gives_honest_fallback():
     ctx = AthleteContext(user_id="u1", weight_kg=70)
-    plan, _ = await _run(ctx, {"source": "demo"})
+    plan, _ = await _run(ctx, {"source": "none"})
     assert plan.today_recommendation == "No new plan generated today."

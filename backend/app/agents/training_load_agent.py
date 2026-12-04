@@ -38,7 +38,7 @@ def training_load_agent(state: AgentState) -> AgentState:
         should_reduce = False
 
         # These thresholds are calibrated for real TSB (ctl - atl, roughly
-        # +/-40). garmin_service.py previously mapped Garmin's acute:chronic
+        # +/-40). the old Garmin service previously mapped Garmin's acute:chronic
         # loadRatio (~0.8-1.5) into this field, which made these branches
         # fire on essentially arbitrary values; that mapping is now fixed to
         # compute real TSB, so these thresholds are meaningful again.
